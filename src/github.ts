@@ -22,7 +22,7 @@ const fromBase64 = (s: string) => Uint8Array.from(atob(s.replace(/\s/g, '')), c 
 const utf8 = (s: string) => new TextEncoder().encode(s)
 const urlSafe = (b64: string) => b64.replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
 
-async function signLogin(clientId: string, pem: string, now: number): Promise<string> {
+export async function signLogin(clientId: string, pem: string, now: number): Promise<string> {
   if (pem.includes('BEGIN RSA PRIVATE KEY'))
     throw new Error('GH_PRIVATE_KEY is PKCS#1. Convert it: openssl pkcs8 -topk8 -nocrypt -in key.pem -out key8.pem')
   const der = fromBase64(pem.replaceAll('\\n', '\n').replace(/-----[^-]+-----/g, ''))
