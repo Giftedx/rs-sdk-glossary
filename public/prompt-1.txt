@@ -1,0 +1,54 @@
+Make a glossary for this project.
+
+1. First, check if this project uses rs-sdk: it runs rs-sdk code, drives a
+   bot through it, or reads data from an rs-sdk server. A RuneScape game or
+   tool that does none of these does not count. Tell me what you found.
+   If this project is a fork of rs-sdk, look for the words that the fork
+   added. For what rs-sdk itself means, use MaxBittker/rs-sdk, not the fork.
+2. Read the code, the docs, and any past chats you can see. Find:
+   - words this project made up, or uses in its own way
+   - parts of rs-sdk that this project works with
+   - player words: RuneScape slang that this project or my chats use, such
+     as "1t", "flick", "spec" or "tribrid"
+   Skip general programming words. Skip plain game words, such as "npc",
+   unless this project gives them a special meaning.
+3. Write them to GLOSSARY.md in the project root. For a new file, use this
+   form:
+
+   **Term**:
+   What it is, in one or two sentences.
+   _Also called_: other words for the same thing
+
+   Put player words under their own heading, "Words players say". Give each
+   one this last line:
+
+   _In rs-sdk_: Yes, No, Changed or Not checked, then the reason
+
+   Yes: it exists or works as you described. Changed: it does not work as an
+   Old School RuneScape player expects. Write Yes, No or Changed only if you
+   read it in the server code of MaxBittker/rs-sdk, engine or scripts. If you did not, write Not checked. My notes, a fork
+   and what you remember about RuneScape do not count.
+
+   Use "Also called" only for words you really found in the code, docs or
+   chats. If you found none, leave that line out. Never make one up.
+   If a glossary already exists, add to it. Keep its own form and my wording.
+4. If this project does not use rs-sdk, stop here. Do not make a block to
+   share.
+5. Put this line at the end of GLOSSARY.md, unless it already has a project
+   ID:
+   <!-- glossary-project: {ID} -->
+6. Reply with one code block for me to share, always in the form from step 3.
+   Start it with the project ID line. Pick up to 25 terms from GLOSSARY.md:
+   first parts of rs-sdk, then ideas that any rs-sdk project could have.
+   Then add up to 25 player words.
+   Do not copy facts from Old School RuneScape. rs-sdk runs a 2004 game, and
+   its numbers differ.
+
+   Leave out passwords, keys, account names, people's names, file paths and
+   server addresses. Leave out our goals and how we plan to win, even if the
+   README has them.
+7. After the block, tell me if this project is a copy or fork of another one
+   that I may have shared already. Then ask me about at most 5 terms you were
+   not sure of.
+
+Do not send the block anywhere yourself.

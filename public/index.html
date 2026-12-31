@@ -1,1 +1,61 @@
 <!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>rs-sdk shared glossary</title>
+  <meta name="description" content="Your agent guesses what you mean. Give it a glossary.">
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="/fonts/vt323.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="name">rs-sdk shared glossary</p>
+      <h1>Your agent guesses what you mean. <span>Give it a glossary.</span></h1>
+    </header>
+
+    <dl class="chatbox">
+      <div>
+        <dt>“Controller” in one project:</dt>
+        <dd>a client that can send any action to a bot</dd>
+      </div>
+      <div>
+        <dt>“Controller” in another:</dt>
+        <dd>a long-running process that holds a lease</dd>
+      </div>
+    </dl>
+
+    <ol class="steps">
+      <li>
+        <h2>Make yours</h2>
+        <p>Paste it to your agent.</p>
+        <button type="button" data-copy="1">Copy prompt</button>
+      </li>
+      <li>
+        <h2><label for="paste">Share it</label></h2>
+        <p>Paste your agent’s reply.</p>
+        <form id="share">
+          <textarea id="paste" rows="6" spellcheck="false" autocomplete="off" required aria-describedby="answer"></textarea>
+          <p id="answer" role="status"></p>
+        </form>
+        <button type="submit" form="share">Send</button>
+      </li>
+      <li>
+        <h2>Get everyone’s</h2>
+        <p>Paste it to your agent.</p>
+        <button type="button" data-copy="3">Copy prompt</button>
+      </li>
+    </ol>
+
+    <p class="read">
+      <span>The shared glossary<span id="count"></span></span>
+      <a href="https://github.com/Giftedx/rs-sdk-glossary/blob/main/GLOSSARY.md">Read it</a>
+    </p>
+
+    <footer>Community made. An AI reads what you send. A person approves each change. Approved terms are public.</footer>
+  </main>
+</body>
+</html>

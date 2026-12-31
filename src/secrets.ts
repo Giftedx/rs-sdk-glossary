@@ -15,8 +15,16 @@ const SECRETS = [
   new RegExp(`${WORD}["']?\\s*:\\s*(["'][^"']{3,}["']|[^\\s"'\`]{6,}[\\s,]*$)`, 'i'),
 ]
 
+// Some patterns take the square of the length, so a long line is read in short pieces that overlap.
+const PIECE = 600, OVERLAP = 200
+function hasSecret(line: string) {
+  for (let at = 0; at === 0 || at + OVERLAP < line.length; at += PIECE - OVERLAP)
+    if (SECRETS.some(s => s.test(line.slice(at, at + PIECE)))) return true
+  return false
+}
+
 /** The first line that looks like a secret. */
 export function findSecret(text: string): { line: number } | null {
-  const i = text.split(/\r?\n/).findIndex(l => SECRETS.some(s => s.test(l)))
+  const i = text.split(/\r?\n/).findIndex(hasSecret)
   return i === -1 ? null : { line: i + 1 }
 }

@@ -12,3 +12,11 @@ test.each([
   'It holds a password, so never share it.', '**Password**:', 'Password: the word a bot logs in with.', '**API key**:',
   'Code looks for `PASSWORD=` lines.', 'A session token that the gateway gives.', '_Also called_: secret, token',
 ])('%s is not', s => expect(findSecret(s)).toBeNull())
+
+test('a long line is still checked, and fast', () => {
+  expect(findSecret('x'.repeat(995) + ' PASSWORD=hunter2 ' + 'x'.repeat(5000))).toEqual({ line: 1 })
+  const start = performance.now()
+  for (const hard of ['token:' + ','.repeat(20_000) + '"', 'secret'.repeat(3_400), 'a.'.repeat(10_000), 'eyJ'.repeat(6_800), 'M'.repeat(20_000)])
+    findSecret(hard)
+  expect(performance.now() - start).toBeLessThan(100)
+})

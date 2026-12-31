@@ -1,3 +1,4 @@
+import { parseGlossary } from './glossary'
 import { cleanPaste, savePaste } from './pastes'
 import { findSecret } from './secrets'
 
@@ -31,11 +32,24 @@ async function takePaste(request: Request, env: Env): Promise<Response> {
     : say(200, 'Saved.')
 }
 
+const GLOSSARY = 'https://raw.githubusercontent.com/Giftedx/rs-sdk-glossary/main/GLOSSARY.md'
+
+async function countTerms(): Promise<Response> {
+  try {
+    const r = await fetch(GLOSSARY, { cf: { cacheTtl: 300, cacheEverything: true } })
+    if (r.ok) return Response.json({ count: parseGlossary(await r.text()).count }, { headers: { 'cache-control': 'public, max-age=300' } })
+  } catch {
+    // The page works without the number.
+  }
+  return say(503, 'GitHub does not answer.')
+}
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url)
     if (pathname === '/api/paste')
       return request.method === 'POST' ? takePaste(request, env) : say(405, 'Use POST.', { allow: 'POST' })
+    if (pathname === '/api/count') return countTerms()
     return say(404, 'Not found.')
   },
 } satisfies ExportedHandler<Env>
