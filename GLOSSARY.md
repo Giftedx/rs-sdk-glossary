@@ -231,7 +231,7 @@ A block of 8 by 8 tiles on one floor.
 ## Words players say
 
 People type these words to their agents. Most come from Old School RuneScape, where the rules differ.
-"In rs-sdk" says what the code of `MaxBittker/rs-sdk` does, as read on 2026-12-30. Nobody tested these in the game.
+"In rs-sdk" says what the code of `MaxBittker/rs-sdk` does, as read in December 2026. Nobody tested these in the game.
 "Yes" means that it exists or works as described. "Changed" means that it does not work as an Old School player expects.
 A dash means that the word has no rule to check.
 
@@ -301,7 +301,7 @@ A dash means that the word has no rule to check.
 | 3t fishing, 3t woodcutting | Start a quick action, such as fletching a log, so each catch or chop gets a try every 3 ticks. | Yes, from the code. One community project does it. |
 | 2t, 1.5t, 3t4g | Faster versions for other skills. 3t4g is for granite. | Not checked |
 | Tick perfect | Do each action on the first tick that it can work. | Changed. A tick is shorter, so a slow script misses it. |
-| 1t flicking | Turn a prayer off and on in every tick, so it costs no points. | No. Since 2026-12-29 it costs the same as leaving the prayer on. An old server may still allow it. |
+| 1t flicking | Turn a prayer off and on in every tick, so it costs no points. | No. Since the end of December 2026 it costs the same as leaving the prayer on. An old server may still allow it. |
 | Lazy flicking | Turn a prayer on only for the tick of a hit, then off. | Yes. You pay only for the ticks when it is on. |
 | Prayer flicking | Either of the two above. Ask which one. | Changed. Only lazy flicking saves points. |
 | Tick eating | Eat after a hit is rolled but before it lands, to survive it. | Yes. A hit from a player cannot do more than the HP you had when it was rolled. A monster hit can, so the food must cover it. |
