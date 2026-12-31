@@ -1,0 +1,80 @@
+import { expect, test } from 'vitest'
+import { applyChanges, type Change, nameKey, parseGlossary } from '../src/glossary'
+import { fx } from './fixtures/glossary'
+
+const change = (c: Partial<Change>): Change => ({
+  kind: 'term', action: 'add', section: 'Parts of rs-sdk', name: 'Zone', meaning: 'A block of tiles.',
+  alsoCalled: [], otherMeaning: '', isRsSdkPart: false, pastes: [1], conflict: '', ...c,
+})
+const player = (name: string, c: Partial<Change> = {}) =>
+  change({ kind: 'player', section: 'Items', name, meaning: 'A healing potion.', ...c })
+const lines = (s: string) => s.split('\n')
+/** The lines of `after` once the lines shared with `before` at both ends are gone. */
+function added(before: string, after: string) {
+  const a = lines(before), b = lines(after)
+  let i = 0
+  while (a[i] === b[i] && i < a.length) i++
+  let j = 0
+  while (j < a.length - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++
+  return { removed: a.slice(i, a.length - j), added: b.slice(i, b.length - j) }
+}
+
+test('counts terms and player words, not watch rows', () => expect(parseGlossary(fx).count).toBe(5))
+test('lists sections and player groups', () => {
+  const g = parseGlossary(fx)
+  expect(g.sections).toEqual(['Parts of rs-sdk', 'Running bots'])
+  expect(g.playerGroups).toEqual(['Items'])
+})
+test('case, plural and spacing do not make a new name', () => {
+  for (const n of ['lite client', 'Lite Clients', ' LITE  CLIENT ']) expect(nameKey(n)).toBe(nameKey('Lite client'))
+  expect(nameKey('Boss')).not.toBe(nameKey('Bos'))
+})
+test('also-called names count as known names', () => {
+  const { names } = parseGlossary(fx)
+  expect(names.get(nameKey('headless client'))).toBe('term')
+  expect(names.get(nameKey('tent'))).toBe('player')
+  expect(names.get(nameKey('bot'))).toBe('watch')
+})
+test('an added term goes at the end of its section', () => {
+  const r = applyChanges(fx, [change({ alsoCalled: ['chunk', 'block'] })])
+  expect(added(fx, r.text).removed).toEqual([])
+  expect(r.text).toContain('headless client, lite runner\n\n**Zone**:\nA block of tiles.\n_Also called_: chunk, block\n\n## Running bots')
+})
+test('two adds to one section keep their order', () => {
+  const r = applyChanges(fx, [change({ name: 'Aa' }), change({ name: 'Bb' })])
+  expect(r.text.indexOf('**Aa**')).toBeLessThan(r.text.indexOf('**Bb**'))
+})
+test('an update replaces only that block', () => {
+  const r = applyChanges(fx, [change({ action: 'update', section: '', name: 'fleets', meaning: 'New.' })])
+  expect(added(fx, r.text)).toEqual({ removed: ['All the bots that one owner runs.'], added: ['New.'] })
+})
+test('a term update adds new other names and keeps the old ones', () => {
+  const r = applyChanges(fx, [change({ action: 'update', name: 'Lite client', meaning: 'M.', alsoCalled: ['Lite runner', 'bare client'] })])
+  expect(r.text).toContain('**Lite client**:\nM.\n_Also called_: headless client, lite runner, bare client\n')
+})
+test('a new player word says Not checked', () =>
+  expect(applyChanges(fx, [player('Brew')]).text).toContain('50%. |\n| Brew | A healing potion. | Not checked |\n\n## Words to watch'))
+test('a player word update keeps its name and rs-sdk column', () => {
+  const r = applyChanges(fx, [player('tent', { action: 'update', meaning: 'A whip.' })])
+  expect(r.text).toContain('| Whip, tent | A whip. | Yes. The spec costs 50%. |')
+})
+test('a watch row is added, and a known one is replaced', () => {
+  const w = (name: string, action: 'add' | 'update') => change({ kind: 'watch', section: '', action, name, meaning: 'Here', otherMeaning: 'There' })
+  expect(applyChanges(fx, [w('Job', 'add')]).text).toContain('| Bot | The game character | A Discord bot |\n| Job | Here | There |\n')
+  expect(applyChanges(fx, [w('Bot', 'update')]).text).toContain('| Bot | Here | There |')
+})
+test('a term can also get a watch row', () =>
+  expect(applyChanges(fx, [change({ kind: 'watch', name: 'Fleet', otherMeaning: 'x' })]).applied).toHaveLength(1))
+test('an add with a known name is skipped', () => {
+  for (const c of [change({ name: 'Lite Clients' }), player('Fleet')])
+    expect(applyChanges(fx, [c]).skipped[0]?.reason).toBe('already in the glossary')
+  expect(applyChanges(fx, [change({}), change({ name: 'zones' })]).skipped).toHaveLength(1)
+})
+test('a missing section is skipped, not a crash', () => {
+  expect(applyChanges(fx, [change({ section: 'Gone' })]).skipped[0]?.reason).toBe('section not found')
+  expect(applyChanges(fx, [player('X', { section: 'Gone' })]).skipped[0]?.reason).toBe('section not found')
+  expect(applyChanges('# Empty\n', [change({ kind: 'watch' })]).skipped[0]?.reason).toBe('section not found')
+})
+test('an update of an unknown name is skipped', () =>
+  expect(applyChanges(fx, [change({ action: 'update' })]).skipped[0]?.reason).toBe('not in the glossary'))
+test('CRLF input gives LF output', () => expect(applyChanges(fx.replaceAll('\n', '\r\n'), []).text).toBe(fx))
