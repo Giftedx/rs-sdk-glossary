@@ -61,8 +61,8 @@ const DAY = 86_400_000
 /** More than Claude can read in one run, and small enough for the memory of a Worker. */
 const MAX_READ = 100
 
-/** Six halvings find one bad paste in 64, and seven find one in 100. After that, leave it out. */
-export const MAX_FAILURES = 7
+/** Marks a paste that failed alone. The job leaves it out until its project sends a new one. */
+export const MAX_FAILURES = 1000
 
 /** Every kept paste that Claude can read, the least often sent first, then the oldest. */
 export async function readPastes(db: D1Database): Promise<Paste[]> {

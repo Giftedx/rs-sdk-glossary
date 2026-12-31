@@ -155,6 +155,24 @@ test('one paste that Claude refuses is found and left out, and the others get th
   expect(ask.mock.calls[1]![1]).toHaveLength(8)
   ask.mockReset().mockImplementation(async (_g, pastes) => ({ changes: answer, sent: pastes, skipped: [] }))
 })
+test('a new bad paste every day never pushes out a good one', async () => {
+  for (let n = 1; n <= 4; n++) await send(n)
+  ask.mockImplementation(async (_g: string, pastes: Paste[]) => {
+    if (pastes.some(p => p.body.includes('Bad'))) throw new UnreadableError('Claude stopped with refusal', pastes)
+    return { changes: [], sent: pastes, skipped: [] }
+  })
+  let good = 0
+  for (let day = 0; day < 40; day++) {
+    await send(9, '**Bad**:\nx')
+    await run().then(() => { good++ }, () => {})
+    nextDay()
+  }
+  ask.mockReset().mockImplementation(async (_g, pastes) => ({ changes: answer, sent: pastes, skipped: [] }))
+  expect(good).toBeGreaterThan(5)
+  const left = (await rows()).filter(r => r.project_id !== id(9))
+  expect(left).toHaveLength(4)
+  expect(left.every(r => r.failures < 5)).toBe(true)
+})
 test('a paste that is too long alone is not tried again', async () => {
   await send(1)
   ask.mockImplementationOnce(async (_g, pastes) => ({ changes: [], sent: [], skipped: pastes }))

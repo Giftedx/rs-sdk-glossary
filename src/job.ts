@@ -51,12 +51,12 @@ const saidNo = (drafted: Drafted[], glossary: string | null) => [...new Set(draf
 
 /**
  * After a failure, one of the sent pastes can be the cause. So take only half of the suspects, those with the
- * fewest failures first. A good answer clears a paste, and the bad one ends up alone. Suspects go in front,
- * because the pastes at the end can be left out when the request is too long.
+ * fewest failures first. A good answer clears them, and the bad one ends up alone. Other pastes wait,
+ * because a new bad paste among them would make the good suspects fail again.
  */
 function pickPastes(pastes: Paste[]): Paste[] {
   const suspects = pastes.filter(p => p.failures > 0).sort((a, b) => a.failures - b.failures)
-  return [...suspects.slice(0, Math.ceil(suspects.length / 2)), ...pastes.filter(p => p.failures === 0)]
+  return suspects.length ? suspects.slice(0, Math.ceil(suspects.length / 2)) : pastes
 }
 
 export async function runJob({ db, gh, ask, now }: {
@@ -85,7 +85,7 @@ export async function runJob({ db, gh, ask, now }: {
   const main = await gh.readGlossary()
   const refused = await refusedNames(db)
   const { changes, sent, skipped: tooLong } = await ask(main.text, pickPastes(pastes), refused).catch(async e => {
-    if (e instanceof UnreadableError) await saveFailure(db, e.sent)
+    if (e instanceof UnreadableError) await saveFailure(db, e.sent, e.sent.length === 1 ? MAX_FAILURES : 1)
     throw e
   })
   if (tooLong.length) await saveFailure(db, tooLong, MAX_FAILURES)
