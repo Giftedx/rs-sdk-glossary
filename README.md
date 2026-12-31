@@ -2,6 +2,8 @@
 
 Your agent guesses what you mean. A glossary tells it.
 
+**[Open the site](https://rs-sdk-glossary.aggis.workers.dev)**
+
 [GLOSSARY.md](GLOSSARY.md) holds the words that people and AI agents use when they build with [rs-sdk](https://github.com/MaxBittker/rs-sdk). It is community made. It is not part of rs-sdk.
 
 ## Use it
