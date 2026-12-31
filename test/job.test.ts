@@ -161,17 +161,15 @@ test('a new bad paste every day never pushes out a good one', async () => {
     if (pastes.some(p => p.body.includes('Bad'))) throw new UnreadableError('Claude stopped with refusal', pastes)
     return { changes: [], sent: pastes, skipped: [] }
   })
-  let good = 0
   for (let day = 0; day < 40; day++) {
     await send(9, '**Bad**:\nx')
-    await run().then(() => { good++ }, () => {})
+    await run().catch(() => {})
     nextDay()
   }
   ask.mockReset().mockImplementation(async (_g, pastes) => ({ changes: answer, sent: pastes, skipped: [] }))
-  expect(good).toBeGreaterThan(5)
   const left = (await rows()).filter(r => r.project_id !== id(9))
   expect(left).toHaveLength(4)
-  expect(left.every(r => r.failures < 5)).toBe(true)
+  expect(left.map(r => r.failures)).toEqual([0, 0, 0, 0])
 })
 test('many bad pastes at once are all found, and new good ones do not wait for that', async () => {
   for (let n = 1; n <= 4; n++) await send(n)
@@ -194,6 +192,43 @@ test('many bad pastes at once are all found, and new good ones do not wait for t
   expect(days).toBeLessThan(25)
   expect(waited).toBeLessThan(2)
   expect((await rows()).filter(r => r.failures > 0).map(r => r.project_id)).toEqual([5, 6, 7, 8].map(id))
+})
+test('new bad pastes from new projects every day do not stop the search', async () => {
+  for (let n = 1; n <= 4; n++) await send(n)
+  let goodRuns = 0
+  ask.mockImplementation(async (_g: string, pastes: Paste[]) => {
+    if (pastes.some(p => p.body.includes('Bad'))) throw new UnreadableError('Claude stopped with refusal', pastes)
+    goodRuns++
+    return { changes: [], sent: pastes, skipped: [] }
+  })
+  for (let day = 0; day < 40; day++) {
+    await send(10 + 2 * day, '**Bad**:\nx')
+    await send(11 + 2 * day, '**Bad**:\nx')
+    await run().catch(() => {})
+    nextDay()
+  }
+  ask.mockReset().mockImplementation(async (_g, pastes) => ({ changes: answer, sent: pastes, skipped: [] }))
+  const all = await rows()
+  expect(goodRuns).toBeGreaterThan(0)
+  expect(all.filter(r => !r.body.includes('Bad')).map(r => r.failures)).toEqual([0, 0, 0, 0])
+  expect(all.filter(r => r.failures >= 1000).length).toBeGreaterThan(5)
+  expect(all.filter(r => r.failures >= 1000 && !r.body.includes('Bad'))).toEqual([])
+})
+test('a term from two projects still gets a draft while bad pastes come in every day', async () => {
+  ask.mockImplementation(async (_g: string, pastes: Paste[]) => {
+    if (pastes.some(p => p.body.includes('Bad'))) throw new UnreadableError('Claude stopped with refusal', pastes)
+    const numbers = pastes.flatMap((p, i) => p.body.includes('Swarm') ? [i + 1] : [])
+    return { changes: [change({ pastes: numbers })], sent: pastes, skipped: [] }
+  })
+  for (let day = 0; day < 20 && !opened.length; day++) {
+    if (day === 0) await send(1)
+    if (day === 6) await send(2)
+    await send(9, '**Bad**:\nx')
+    await run().catch(() => {})
+    nextDay()
+  }
+  ask.mockReset().mockImplementation(async (_g, pastes) => ({ changes: answer, sent: pastes, skipped: [] }))
+  expect(opened).toHaveLength(1)
 })
 test('a paste that is too long alone is not tried again', async () => {
   await send(1)

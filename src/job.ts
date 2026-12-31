@@ -49,17 +49,23 @@ const saidNo = (drafted: Drafted[], glossary: string | null) => [...new Set(draf
   .filter(d => glossary === null || (d.action === 'add' && meaningOf(glossary, d) === null))
   .flatMap(d => d.name.split(',').map(nameKey)))]
 
+/** It was in a good answer before, so it is not the cause of a failure. */
+const isProven = (p: Paste) => p.sentCount > 0 && p.failures === 0
+
 /**
  * After a failure, one or more of the sent pastes can be the cause. A good answer clears a paste. Each round of
- * failures halves the size of the group, so in the end each suspect goes alone. The other pastes never go in the
+ * failures halves the size of the group, so in the end each suspect goes alone. The group with the most failures
+ * goes first, so that new suspects cannot make it grow again. New pastes never go in the
  * same request, because a new bad one would make the good suspects fail again. They take turns, day by day.
  */
 function pickPastes(pastes: Paste[], now: number): Paste[] {
-  const suspects = pastes.filter(p => p.failures > 0).sort((a, b) => a.failures - b.failures)
+  const most = Math.max(0, ...pastes.map(p => p.failures))
+  const suspects = pastes.filter(p => p.failures > 0 && p.failures === most)
   const others = pastes.filter(p => p.failures === 0)
   const othersTurn = Math.floor(now / 86_400_000) % 2 === 0 && others.some(p => p.sentCount === 0)
   if (!suspects.length || othersTurn) return others
-  return suspects.slice(0, Math.ceil(suspects.length / 2 ** suspects[0]!.failures))
+  // Pastes from a good answer go along, because a term can need them as its second project.
+  return [...suspects.slice(0, Math.ceil(suspects.length / 2 ** most)), ...others.filter(isProven)]
 }
 
 export async function runJob({ db, gh, ask, now }: {
@@ -88,7 +94,10 @@ export async function runJob({ db, gh, ask, now }: {
   const main = await gh.readGlossary()
   const refused = await refusedNames(db)
   const { changes, sent, skipped: tooLong } = await ask(main.text, pickPastes(pastes, now), refused).catch(async e => {
-    if (e instanceof UnreadableError) await saveFailure(db, e.sent, e.sent.length === 1 ? MAX_FAILURES : 1)
+    if (e instanceof UnreadableError) {
+      const unproven = e.sent.filter(p => !isProven(p))
+      await saveFailure(db, unproven, unproven.length === 1 ? MAX_FAILURES : 1)
+    }
     throw e
   })
   if (tooLong.length) await saveFailure(db, tooLong, MAX_FAILURES)
