@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>All the words | rs-sdk word list</title>
+  <meta name="description" content="What RuneScape players and rs-sdk builders mean, in plain words.">
+  <meta name="theme-color" content="#ffe633">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://ha.ggis.xyz/rs-sdk-glossary/words/">
+  <meta property="og:site_name" content="rs-sdk word list">
+  <meta property="og:title" content="What does that RuneScape word mean?">
+  <meta property="og:description" content="Look up what RuneScape players and rs-sdk builders mean, in plain words.">
+  <meta property="og:image" content="https://ha.ggis.xyz/rs-sdk-glossary/preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Teach your AI to speak RuneScape">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../fonts/vt323.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../style.css">
+  <script type="module" src="words.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="name"><a href="../"><img src="../icon.svg" alt="" width="32" height="32">rs-sdk word list</a></p>
+      <h1>All the words</h1>
+    </header>
+    <div class="find">
+      <label for="find">Find a word</label>
+      <input id="find" type="search" autocomplete="off" spellcheck="false" placeholder="tank">
+    </div>
+    <p id="state" role="status">Loading.</p>
+    <div id="list"></div>
+    <footer>“Works in rs-sdk?” comes from reading the code. Nobody tested it in the game.</footer>
+  </main>
+</body>
+</html>

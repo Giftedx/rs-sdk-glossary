@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { applyChanges, type Change, meaningOf, nameKey, parseGlossary } from '../src/glossary'
+import { applyChanges, type Change, listWords, meaningOf, nameKey, parseGlossary } from '../src/glossary'
 import { fx } from './fixtures/glossary'
 
 const change = (c: Partial<Change>): Change => ({
@@ -108,5 +108,15 @@ test('a hand edit with spaces or a meaning on the same line is still read', () =
   expect(meaningOf(edited, change({ name: 'Run' }))).toBe('One attempt or test, with its own start, end and logs.')
   const up = applyChanges(edited, [change({ action: 'update', name: 'Run', meaning: 'New.' })])
   expect(up.text).toContain('**Run**:\nNew.\n\n## Words players say')
+})
+test('the word list for the site has each word once, player words first', () => {
+  const groups = listWords(fx)
+  expect(groups.map(g => g.title)).toEqual(['Items', 'Parts of rs-sdk', 'Running bots', 'Words to watch'])
+  expect(groups[0]!.words).toEqual([{ name: 'Whip, tent', meaning: 'Abyssal whip.', inRsSdk: 'Yes. The spec costs 50%.' }])
+  expect(groups[1]!.words[1]).toEqual({ name: 'Lite client', meaning: 'A game client that draws nothing and needs no browser.', also: 'headless client, lite runner' })
+  expect(groups[3]!.words).toEqual([{ name: 'Bot', meaning: 'The game character', other: 'A Discord bot' }])
+})
+test('a dash means that there is no rule to show', () => {
+  expect(listWords(fx.replace('Yes. The spec costs 50%.', '-'))[0]!.words[0]).toEqual({ name: 'Whip, tent', meaning: 'Abyssal whip.' })
 })
 test('CRLF input gives LF output', () => expect(applyChanges(fx.replaceAll('\n', '\r\n'), []).text).toBe(fx))

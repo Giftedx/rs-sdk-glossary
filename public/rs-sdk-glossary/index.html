@@ -3,9 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>rs-sdk shared glossary</title>
-  <meta name="description" content="Your agent guesses what you mean. Give it a glossary.">
-  <link rel="icon" href="data:,">
+  <title>Teach your AI to speak RuneScape</title>
+  <meta name="description" content="Your AI guesses what player words mean. This free word list tells it. Copy, paste, done.">
+  <meta name="theme-color" content="#ffe633">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://ha.ggis.xyz/rs-sdk-glossary/">
+  <meta property="og:site_name" content="rs-sdk word list">
+  <meta property="og:title" content="Teach your AI to speak RuneScape">
+  <meta property="og:description" content="Your AI guesses what player words mean. This free word list tells it. Copy, paste, done.">
+  <meta property="og:image" content="https://ha.ggis.xyz/rs-sdk-glossary/preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="You say: Tank the boss. An AI that guesses says: Where do I find a tank? An AI with the word list says: I take the hits. Got it.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/vt323.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
   <script type="module" src="app.js"></script>
@@ -13,49 +24,45 @@
 <body>
   <main>
     <header>
-      <p class="name">rs-sdk shared glossary</p>
-      <h1>Your agent guesses what you mean. <span>Give it a glossary.</span></h1>
+      <p class="name"><img src="icon.svg" alt="" width="32" height="32">rs-sdk word list</p>
+      <h1>Teach your AI to speak <span>RuneScape</span></h1>
+      <p class="lead">A free word list for rs-sdk, the toolkit that lets AI play RuneScape.</p>
     </header>
 
-    <dl class="chatbox">
-      <div>
-        <dt>“Controller” in one project:</dt>
-        <dd>a client that can send any action to a bot</dd>
-      </div>
-      <div>
-        <dt>“Controller” in another:</dt>
-        <dd>a long-running process that holds a lease</dd>
-      </div>
+    <dl class="chat">
+      <div class="you"><dt>You</dt><dd>Tank the boss.</dd></div>
+      <div><dt>AI, guessing</dt><dd>Where do I find a tank?</dd></div>
+      <div class="good"><dt>AI, with the word list</dt><dd>I take the hits. Got it.</dd></div>
     </dl>
 
-    <ol class="steps">
-      <li>
-        <h2>Make yours</h2>
-        <p>Paste it to your agent.</p>
-        <button type="button" data-copy="1">Copy prompt</button>
-      </li>
-      <li>
-        <h2><label for="paste">Share it</label></h2>
-        <p>Paste your agent’s reply.</p>
-        <form id="share">
-          <textarea id="paste" rows="6" spellcheck="false" autocomplete="off" required aria-describedby="answer"></textarea>
-          <p id="answer" role="status"></p>
-        </form>
-        <button type="submit" form="share">Send</button>
-      </li>
-      <li>
-        <h2>Get everyone’s</h2>
-        <p>Paste it to your agent.</p>
-        <button type="button" data-copy="3">Copy prompt</button>
-      </li>
-    </ol>
+    <section class="panel">
+      <h2>Get the words</h2>
+      <div class="step">
+        <p>Copy this. Paste it to the AI in your project.</p>
+        <button type="button" class="main" data-copy="3">Copy</button>
+      </div>
+      <a class="all" href="words/">See all <span id="count"></span> words</a>
+    </section>
 
-    <p class="read">
-      <span>The shared glossary<span id="count"></span></span>
-      <a href="https://github.com/Giftedx/rs-sdk-glossary/blob/main/GLOSSARY.md">Read it</a>
-    </p>
+    <section class="panel">
+      <h2>Add yours</h2>
+      <ol>
+        <li class="step">
+          <p>Copy this. Paste it to the same AI.</p>
+          <button type="button" data-copy="1">Copy</button>
+        </li>
+        <li class="step">
+          <p><label for="paste">Paste its answer here.</label></p>
+          <form id="share">
+            <textarea id="paste" rows="4" spellcheck="false" autocomplete="off" required aria-describedby="answer"></textarea>
+            <p id="answer" role="status"></p>
+          </form>
+          <button type="submit" form="share">Send</button>
+        </li>
+      </ol>
+    </section>
 
-    <footer>Community made. An AI reads what you send. A person approves each change. Approved terms are public.</footer>
+    <footer>Community made. An AI sorts what you send. A person checks it. Approved words are public.</footer>
   </main>
 </body>
 </html>

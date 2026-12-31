@@ -36,10 +36,10 @@ export function cleanPaste(raw: string): Clean {
   const text = lines.join('\n')
   const ids = new Set([...text.matchAll(ID_LINE)].map(m => m[1]!))
   const [projectId] = ids
-  if (!projectId) return { ok: false, error: 'Add the project ID line from the prompt.' }
+  if (!projectId) return { ok: false, error: 'Paste the whole answer, with its ID line.' }
   if (ids.size > 1) return { ok: false, error: 'Send one project at a time.' }
   const body = inFence(lines).join('\n').replace(ID_LINE, '').trim()
-  if (!/^\*\*.+\*\*:/m.test(body)) return { ok: false, error: 'No terms found.' }
+  if (!/^\*\*.+\*\*:/m.test(body)) return { ok: false, error: 'No words found. Paste the whole answer.' }
   return { ok: true, projectId, body }
 }
 
