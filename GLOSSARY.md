@@ -228,6 +228,14 @@ _Also called_: PID
 **Zone**:
 A block of 8 by 8 tiles on one floor.
 
+**Script delay**:
+A wait that a game script puts on a player. Until it ends, the server refuses most of that player's actions.
+_Also called_: p_delay
+
+**Action delay**:
+The timer that attacks and many skills share. It holds the tick of the next attack or skill roll. Unlike a script delay, it does not block other actions.
+_Also called_: skill clock, %action_delay
+
 ## Words players say
 
 People type these words to their agents. Most come from Old School RuneScape, where the rules differ.
@@ -291,6 +299,7 @@ A dash means that the word has no rule to check.
 | NH | No honour: a fight with no rules, with prayer, freezes and food. | - |
 | 30 line | Wilderness level 30. Above it, an amulet of glory cannot teleport you. | Yes. Most other teleports stop above level 20. |
 | Log out, x-log | Leave the game to escape. | Changed. You must wait 16 ticks after the last attack on you. |
+| Fakie, decoy weapon | Show a weapon for a moment so that the opponent picks the wrong protection prayer. | Not checked |
 
 ### Ticks and prayer
 
