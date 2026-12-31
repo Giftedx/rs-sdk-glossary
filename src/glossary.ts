@@ -42,6 +42,11 @@ const splitNames = (list: string) => list.split(',').map(n => n.trim()).filter(B
 const cells = (row: string) => row.split('|').slice(1, -1).map(c => c.trim())
 const isRow = (line: string | undefined) => line !== undefined && line.startsWith('|')
 
+function termMeaning(lines: string[], b: Block): string {
+  const inline = TERM.exec(lines[b.start]!)![2]!
+  return [inline, ...lines.slice(b.start + 1, b.end).filter(l => !ALSO.test(l))].map(l => l.trim()).filter(Boolean).join(' ')
+}
+
 /** Finds each entry by line number, so that a change can leave all other text alone. */
 function scan(lines: string[]) {
   const blocks: Block[] = []
@@ -182,14 +187,30 @@ export function applyChanges(text: string, changes: Change[]) {
 }
 
 /** The current meaning of an entry, or null when it is not in the glossary. */
+export type Word = { name: string; meaning: string; also?: string; inRsSdk?: string; other?: string }
+
+/** The glossary in the order that the site shows it: player words, then terms, then words to watch. */
+export function listWords(text: string): { title: string; words: Word[] }[] {
+  const lines = text.replaceAll('\r\n', '\n').split('\n')
+  const groups = new Map<string, Word[]>()
+  const { blocks } = scan(lines)
+  for (const kind of ['player', 'term', 'watch'] as const)
+    for (const b of blocks.filter(b => b.kind === kind)) {
+      const [name = '', meaning = '', last = ''] = cells(lines[b.start]!)
+      const word: Word = kind === 'term'
+        ? { name: b.names[0]!, meaning: termMeaning(lines, b), ...(b.names.length > 1 && { also: b.names.slice(1).join(', ') }) }
+        : { name, meaning, ...(last && last !== '-' && (kind === 'player' ? { inRsSdk: last } : { other: last })) }
+      const title = kind === 'watch' ? WATCH : b.section
+      groups.set(title, [...groups.get(title) ?? [], word])
+    }
+  return [...groups].map(([title, words]) => ({ title, words }))
+}
+
 export function meaningOf(text: string, c: Pick<Change, 'kind' | 'name'>): string | null {
   const lines = text.replaceAll('\r\n', '\n').split('\n')
   const b = find(scan(lines).blocks, c)
   if (!b) return null
-  if (b.kind === 'term') {
-    const inline = TERM.exec(lines[b.start]!)![2]!
-    return [inline, ...lines.slice(b.start + 1, b.end).filter(l => !ALSO.test(l))].map(l => l.trim()).filter(Boolean).join(' ')
-  }
+  if (b.kind === 'term') return termMeaning(lines, b)
   const [, meaning = '', last = ''] = cells(lines[b.start]!)
   return b.kind === 'watch' ? `${meaning}. Can also mean: ${last}` : meaning
 }

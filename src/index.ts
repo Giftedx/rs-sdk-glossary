@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { askClaude } from './draft'
 import { makeGitHub } from './github'
-import { parseGlossary } from './glossary'
+import { listWords, parseGlossary } from './glossary'
 import { runJob } from './job'
 import { cleanPaste, savePaste } from './pastes'
 import { findSecret } from './secrets'
@@ -38,12 +38,12 @@ async function takePaste(request: Request, env: Env): Promise<Response> {
 
 const GLOSSARY = 'https://raw.githubusercontent.com/Giftedx/rs-sdk-glossary/main/GLOSSARY.md'
 
-async function countTerms(): Promise<Response> {
+async function fromGlossary(read: (text: string) => unknown): Promise<Response> {
   try {
     const r = await fetch(GLOSSARY, { cf: { cacheTtl: 300, cacheEverything: true } })
-    if (r.ok) return Response.json({ count: parseGlossary(await r.text()).count }, { headers: { 'cache-control': 'public, max-age=300' } })
+    if (r.ok) return Response.json(read(await r.text()), { headers: { 'cache-control': 'public, max-age=300' } })
   } catch {
-    // The page works without the number.
+    // The page says so, or leaves the number out.
   }
   return say(503, 'GitHub does not answer.')
 }
@@ -53,7 +53,8 @@ export default {
     const { pathname } = new URL(request.url)
     if (pathname === '/rs-sdk-glossary/api/paste')
       return request.method === 'POST' ? takePaste(request, env) : say(405, 'Use POST.', { allow: 'POST' })
-    if (pathname === '/rs-sdk-glossary/api/count') return countTerms()
+    if (pathname === '/rs-sdk-glossary/api/count') return fromGlossary(text => ({ count: parseGlossary(text).count }))
+    if (pathname === '/rs-sdk-glossary/api/words') return fromGlossary(listWords)
     return say(404, 'Not found.')
   },
 

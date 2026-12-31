@@ -11,15 +11,15 @@ const prompts = {}
 for (const n of ['1', '3']) load(n).then(text => { prompts[n] = text }, () => {})
 
 function showPrompt(button, text) {
-  const li = button.closest('li')
-  let box = li.querySelector('.fallback')
+  const step = button.closest('.step')
+  let box = step.querySelector('.fallback')
   if (!box) {
     box = document.createElement('textarea')
     box.className = 'fallback'
     box.rows = 8
     box.readOnly = true
     box.setAttribute('aria-label', 'Prompt. Copy this text.')
-    li.append(box)
+    step.append(box)
   }
   box.value = text
   box.focus()
@@ -57,7 +57,7 @@ $('#share').addEventListener('submit', async e => {
   try {
     const r = await fetch('api/paste', { method: 'POST', body: $('#paste').value })
     ok = r.ok
-    answer.textContent = r.ok || r.status < 500 ? await r.text() : 'It did not send. Try again.'
+    answer.textContent = r.ok ? 'Sent. A person checks it next.' : r.status < 500 ? await r.text() : 'It did not send. Try again.'
   } catch {
     answer.textContent = 'It did not send. Try again.'
   }
@@ -67,5 +67,5 @@ $('#share').addEventListener('submit', async e => {
 })
 
 fetch('api/count').then(r => r.ok ? r.json() : null).then(r => {
-  if (r) $('#count').textContent = `: ${r.count} terms`
+  if (r) $('#count').textContent = r.count
 }).catch(() => {})

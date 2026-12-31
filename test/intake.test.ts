@@ -24,10 +24,10 @@ test('fence, chat text and CRLF are removed', () => {
   expect(cleanPaste(fenced)).toEqual(plain)
 })
 test.each([
-  ['no ID line', '**Fleet**:\nx', 'Add the project ID line from the prompt.'],
-  ['the unfilled ID', '<!-- glossary-project: {ID} -->\n**Fleet**:\nx', 'Add the project ID line from the prompt.'],
+  ['no ID line', '**Fleet**:\nx', 'Paste the whole answer, with its ID line.'],
+  ['the unfilled ID', '<!-- glossary-project: {ID} -->\n**Fleet**:\nx', 'Paste the whole answer, with its ID line.'],
   ['two different ID lines', paste(A) + '\n' + paste(B), 'Send one project at a time.'],
-  ['no term', paste(A, 'hello'), 'No terms found.'],
+  ['no term', paste(A, 'hello'), 'No words found. Paste the whole answer.'],
 ])('%s', (_, raw, error) => expect(cleanPaste(raw)).toEqual({ ok: false, error }))
 
 test.each([

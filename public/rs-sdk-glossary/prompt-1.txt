@@ -26,8 +26,9 @@ Make a glossary for this project.
 
    Yes: it exists or works as you described. Changed: it does not work as an
    Old School RuneScape player expects. Write Yes, No or Changed only if you
-   read it in the server code of MaxBittker/rs-sdk, engine or scripts. If you did not, write Not checked. My notes, a fork
-   and what you remember about RuneScape do not count.
+   read it in the server code of MaxBittker/rs-sdk, engine or scripts. If you
+   did not, write Not checked. My notes, a fork and what you remember about
+   RuneScape do not count.
 
    Use "Also called" only for words you really found in the code, docs or
    chats. If you found none, leave that line out. Never make one up.

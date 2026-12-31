@@ -1,97 +1,122 @@
 @font-face { font-family: VT323; src: url(fonts/vt323.woff2) format("woff2"); font-display: swap; }
 @font-face { font-family: Atkinson; src: url(fonts/atkinson-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }
 
-/* The look comes from the chat box of a 2004 game client: tan panel, dark frame, blue speech, yellow shout. */
+/* The look comes from a 2004 game client: parchment talk box, stone panels, yellow headings. */
 :root {
-  --stone: #211d17;
-  --stone-raised: #322c23;
-  --frame: #0e0c09;
-  --edge: #5d5140;
-  --tan: #cdbb8f;
+  --ground: #17130e;
+  --stone: #2a241b;
+  --stone-light: #3a3226;
+  --frame: #0b0906;
+  --edge: #6b5c44;
+  --gold: #c9992e;
+  --parchment: #d6c69c;
   --ink: #1c160b;
+  --name: #7a130a;
   --speech: #0b1f9c;
   --shout: #ffe633;
-  --text: #ece4d2;
-  --quiet: #b9ad95;
+  --text: #f0e8d6;
+  --quiet: #beb299;
   --bad: #ff9b85;
+  --pixel: VT323, monospace;
   color-scheme: dark;
 }
 
-* { box-sizing: border-box; margin: 0; }
+/* VT323 squeezes "fi" into one letter. The font shorthand resets this, so it needs !important. */
+* { box-sizing: border-box; margin: 0; font-variant-ligatures: none !important; }
+[hidden] { display: none !important; }
 
 body {
-  background: var(--stone);
+  min-height: 100vh;
+  background: radial-gradient(60rem 34rem at 50% -8rem, #40341f, transparent) no-repeat var(--ground);
   color: var(--text);
   font: 400 1.0625rem/1.5 Atkinson, Verdana, sans-serif;
 }
 
 main {
-  max-width: 44rem;
-  padding: clamp(1.5rem, 6vw, 4rem) clamp(1rem, 5vw, 2rem) 3rem;
+  max-width: 42rem;
+  padding: clamp(1.5rem, 5vw, 3.5rem) clamp(1rem, 4vw, 2rem) 3rem;
   margin-inline: auto;
 }
 
-.name { color: var(--quiet); }
+header { text-align: center; }
+.name, .name a { display: flex; align-items: center; justify-content: center; gap: .5rem; color: var(--quiet); text-decoration: none; }
+.name { font: 400 1.5rem/1 var(--pixel); }
+.name a:hover { color: var(--shout); }
+.name img { image-rendering: pixelated; }
 
 h1 {
-  margin-top: .25rem;
-  font: 400 clamp(2.5rem, 9.5vw, 4.25rem)/.92 VT323, monospace;
+  margin-top: 1rem;
+  font: 400 clamp(2.75rem, 10vw, 4.5rem)/.88 var(--pixel);
+  text-shadow: 3px 3px 0 var(--frame);
   text-wrap: balance;
 }
-h1 span { display: block; color: var(--shout); text-shadow: 2px 2px 0 var(--frame); }
+h1 span { color: var(--shout); }
+.lead { margin-top: .875rem; color: var(--quiet); text-wrap: balance; }
 
-.chatbox {
+/* The talk box: who speaks in red, what they say in black, the good answer in blue. */
+.chat {
   margin-top: 2rem;
-  padding: 1rem 1.125rem;
-  background: var(--tan);
+  padding: 1.25rem 1rem;
+  background: radial-gradient(ellipse at center, #e2d5b0, var(--parchment) 70%, #bfad7e);
   border: 3px solid var(--frame);
-  outline: 2px solid var(--edge);
+  box-shadow: inset 0 0 0 2px #8d7b52, 0 0 0 2px var(--edge), 0 10px 24px #0008;
   color: var(--ink);
-  font: 400 1.5rem/1.1 VT323, monospace;
+  font: 400 1.625rem/1.05 var(--pixel);
+  text-align: center;
 }
-.chatbox div + div { margin-top: .875rem; }
-.chatbox dd { color: var(--speech); }
+.chat div + div { margin-top: .875rem; }
+.chat dt { color: var(--name); font-size: 1.375rem; }
+.chat .good dd { color: var(--speech); }
 
-.steps { margin-top: 2.5rem; padding: 0; list-style: none; counter-reset: step; }
-.steps li {
-  counter-increment: step;
+/* A stone panel with four gold corners. */
+.panel {
+  --corner: linear-gradient(var(--gold), var(--gold)) no-repeat;
+  margin-top: 1.75rem;
+  padding: 1.25rem clamp(1rem, 4vw, 1.5rem) 1.375rem;
+  background:
+    var(--corner) 0 0 / 8px 8px, var(--corner) 100% 0 / 8px 8px,
+    var(--corner) 0 100% / 8px 8px, var(--corner) 100% 100% / 8px 8px,
+    linear-gradient(var(--stone-light), var(--stone) 5rem);
+  border: 3px solid var(--frame);
+  box-shadow: 0 0 0 2px var(--edge), 0 10px 24px #0006;
+}
+h2 { color: var(--shout); font: 400 2.125rem/1 var(--pixel); text-shadow: 2px 2px 0 var(--frame); }
+
+.step {
   display: grid;
-  grid-template-columns: 2.25rem 1fr auto;
-  column-gap: .5rem;
+  grid-template-columns: 1fr auto;
+  gap: .75rem 1rem;
   align-items: center;
-  padding-block: 1.25rem;
-  border-top: 2px solid var(--stone-raised);
+  margin-top: .75rem;
 }
-.steps li::before {
-  content: counter(step);
-  grid-row: 1 / span 2;
-  align-self: start;
-  color: var(--shout);
-  font: 400 2.75rem/1 VT323, monospace;
-}
-.steps h2 { font: 400 1.875rem/1 VT323, monospace; }
-.steps p { grid-column: 2; color: var(--quiet); }
-.steps button { grid-column: 3; grid-row: 1 / span 2; }
-.steps form { grid-row: 3; }
-.steps form, .steps .fallback { grid-column: 2 / -1; margin-top: .875rem; }
+ol { padding: 0; list-style: none; counter-reset: step; }
+ol .step { counter-increment: step; }
+ol .step + .step { margin-top: 1.125rem; padding-top: 1.125rem; border-top: 2px solid var(--stone-light); }
+ol .step p:first-child::before { content: counter(step) ". "; color: var(--shout); font: 400 1.625rem/1 var(--pixel); }
+.step form, .step .fallback { grid-column: 1 / -1; }
+.step form { grid-row: 2; }
 
 button {
-  min-width: 9.5rem;
-  min-height: 2.75rem;
-  padding: .25rem 1rem;
-  background: var(--stone-raised);
-  border: 2px solid var(--edge);
-  border-right-color: var(--frame);
-  border-bottom-color: var(--frame);
+  min-width: 8rem;
+  min-height: 2.875rem;
+  padding: .25rem 1.25rem;
+  background: linear-gradient(#4b4131, #352d21);
+  border: 2px solid var(--frame);
+  box-shadow: inset 2px 2px 0 var(--edge), inset -2px -2px 0 #1d1811;
   color: var(--shout);
-  font: 400 1.5rem/1 VT323, monospace;
+  font: 400 1.625rem/1 var(--pixel);
   cursor: pointer;
 }
-button:hover { background: #41392d; }
-button:active { border-color: var(--frame) var(--edge) var(--edge) var(--frame); }
+button.main {
+  background: linear-gradient(#ffe95a, #dfae2c);
+  box-shadow: inset 2px 2px 0 #fff6b8, inset -2px -2px 0 #94690f;
+  color: var(--ink);
+}
+button:hover { filter: brightness(1.12); }
+button:active { box-shadow: inset 2px 2px 0 #1d1811; }
 button:disabled { color: var(--quiet); cursor: progress; }
 
-textarea {
+textarea, input {
   display: block;
   width: 100%;
   padding: .75rem;
@@ -105,23 +130,28 @@ textarea {
 
 :focus-visible { outline: 3px solid var(--shout); outline-offset: 2px; }
 
-#answer { min-height: 1.5em; margin-top: .5rem; color: var(--shout); }
+#answer { color: var(--shout); }
+#answer:not(:empty) { margin-top: .5rem; }
 #answer.bad { color: var(--bad); }
 
-.read {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .25rem 1rem;
-  justify-content: space-between;
-  padding-block: 1.25rem;
-  border-block: 2px solid var(--stone-raised);
-  font: 400 1.5rem/1.1 VT323, monospace;
-}
-a { color: var(--shout); text-underline-offset: .15em; }
+a { color: var(--shout); text-underline-offset: .2em; }
+.all { display: inline-block; margin-top: 1rem; padding-block: .25rem; font: 400 1.5rem/1.1 var(--pixel); }
+.all::after { content: " ›"; }
 
-footer { margin-top: 1.25rem; color: var(--quiet); font-size: .9375rem; }
+footer { margin-top: 1.75rem; color: var(--quiet); font-size: .9375rem; text-align: center; text-wrap: balance; }
 
-@media (max-width: 30rem) {
-  .steps li { grid-template-columns: 2.25rem 1fr; }
-  .steps button { grid-column: 2; grid-row: auto; margin-top: .75rem; width: 100%; }
+/* The word list. */
+.find { margin-top: 1.5rem; }
+.find label { display: block; margin-bottom: .375rem; font: 400 1.5rem/1 var(--pixel); }
+#state:not(:empty) { margin-top: .75rem; }
+.word { padding-block: .875rem; border-top: 2px solid var(--stone-light); }
+.panel dl { margin-top: .875rem; }
+.word dt { color: var(--text); font: 400 1.5rem/1.1 var(--pixel); }
+.word dd { overflow-wrap: anywhere; }
+.word dd p { margin-top: .25rem; color: var(--quiet); font-size: .9375rem; }
+code { padding-inline: .25em; background: var(--frame); font: .9em ui-monospace, Consolas, monospace; }
+
+@media (max-width: 26rem) {
+  ol .step, .panel > .step { grid-template-columns: 1fr; }
+  .step button { width: 100%; }
 }
