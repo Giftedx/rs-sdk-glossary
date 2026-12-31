@@ -50,13 +50,16 @@ const saidNo = (drafted: Drafted[], glossary: string | null) => [...new Set(draf
   .flatMap(d => d.name.split(',').map(nameKey)))]
 
 /**
- * After a failure, one of the sent pastes can be the cause. So take only half of the suspects, those with the
- * fewest failures first. A good answer clears them, and the bad one ends up alone. Other pastes wait,
- * because a new bad paste among them would make the good suspects fail again.
+ * After a failure, one or more of the sent pastes can be the cause. A good answer clears a paste. Each round of
+ * failures halves the size of the group, so in the end each suspect goes alone. The other pastes never go in the
+ * same request, because a new bad one would make the good suspects fail again. They take turns, day by day.
  */
-function pickPastes(pastes: Paste[]): Paste[] {
+function pickPastes(pastes: Paste[], now: number): Paste[] {
   const suspects = pastes.filter(p => p.failures > 0).sort((a, b) => a.failures - b.failures)
-  return suspects.length ? suspects.slice(0, Math.ceil(suspects.length / 2)) : pastes
+  const others = pastes.filter(p => p.failures === 0)
+  const othersTurn = Math.floor(now / 86_400_000) % 2 === 0 && others.some(p => p.sentCount === 0)
+  if (!suspects.length || othersTurn) return others
+  return suspects.slice(0, Math.ceil(suspects.length / 2 ** suspects[0]!.failures))
 }
 
 export async function runJob({ db, gh, ask, now }: {
@@ -84,7 +87,7 @@ export async function runJob({ db, gh, ask, now }: {
 
   const main = await gh.readGlossary()
   const refused = await refusedNames(db)
-  const { changes, sent, skipped: tooLong } = await ask(main.text, pickPastes(pastes), refused).catch(async e => {
+  const { changes, sent, skipped: tooLong } = await ask(main.text, pickPastes(pastes, now), refused).catch(async e => {
     if (e instanceof UnreadableError) await saveFailure(db, e.sent, e.sent.length === 1 ? MAX_FAILURES : 1)
     throw e
   })

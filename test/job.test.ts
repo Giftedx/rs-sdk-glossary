@@ -173,6 +173,28 @@ test('a new bad paste every day never pushes out a good one', async () => {
   expect(left).toHaveLength(4)
   expect(left.every(r => r.failures < 5)).toBe(true)
 })
+test('many bad pastes at once are all found, and new good ones do not wait for that', async () => {
+  for (let n = 1; n <= 4; n++) await send(n)
+  for (let n = 5; n <= 8; n++) await send(n, '**Bad**:\nx')
+  ask.mockImplementation(async (_g: string, pastes: Paste[]) => {
+    if (pastes.some(p => p.body.includes('Bad'))) throw new UnreadableError('Claude stopped with refusal', pastes)
+    return { changes: [], sent: pastes, skipped: [] }
+  })
+  await run().catch(() => {})
+  nextDay()
+  await send(9)
+  let waited = 0, days = 0
+  for (; days < 40; days++) {
+    const r = await run().catch(() => 'failed')
+    if ((await rows()).some(p => p.project_id === id(9) && p.sent_count === 0)) waited++
+    nextDay()
+    if (r === 'no new paste') break
+  }
+  ask.mockReset().mockImplementation(async (_g, pastes) => ({ changes: answer, sent: pastes, skipped: [] }))
+  expect(days).toBeLessThan(25)
+  expect(waited).toBeLessThan(2)
+  expect((await rows()).filter(r => r.failures > 0).map(r => r.project_id)).toEqual([5, 6, 7, 8].map(id))
+})
 test('a paste that is too long alone is not tried again', async () => {
   await send(1)
   ask.mockImplementationOnce(async (_g, pastes) => ({ changes: [], sent: [], skipped: pastes }))
