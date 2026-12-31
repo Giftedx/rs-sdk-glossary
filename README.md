@@ -2,15 +2,17 @@
 
 Your agent guesses what you mean. A glossary tells it.
 
+**[Open the site](https://ha.ggis.xyz/rs-sdk-glossary/)**
+
 [GLOSSARY.md](GLOSSARY.md) holds the words that people and AI agents use when they build with [rs-sdk](https://github.com/MaxBittker/rs-sdk). It is community made. It is not part of rs-sdk.
 
 ## Use it
 
-Paste [this prompt](public/prompt-3.txt) to your agent. It downloads the glossary and keeps it up to date.
+Paste [this prompt](public/rs-sdk-glossary/prompt-3.txt) to your agent. It downloads the glossary and keeps it up to date.
 
 ## Add your words
 
-1. Paste [the first prompt](public/prompt-1.txt) to your agent. Replace `{ID}` with a new UUID. The site does this step for you.
+1. Paste [the first prompt](public/rs-sdk-glossary/prompt-1.txt) to your agent. Replace `{ID}` with a new UUID. The site does this step for you.
 2. Send the reply through the site.
 
 You can also open a pull request that changes `GLOSSARY.md`.

@@ -1,5 +1,5 @@
-@font-face { font-family: VT323; src: url(/fonts/vt323.woff2) format("woff2"); font-display: swap; }
-@font-face { font-family: Atkinson; src: url(/fonts/atkinson-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: VT323; src: url(fonts/vt323.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Atkinson; src: url(fonts/atkinson-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }
 
 /* The look comes from the chat box of a 2004 game client: tan panel, dark frame, blue speech, yellow shout. */
 :root {

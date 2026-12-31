@@ -3,5 +3,5 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
 
-/fonts/*
+/rs-sdk-glossary/fonts/*
   Cache-Control: public, max-age=31536000, immutable

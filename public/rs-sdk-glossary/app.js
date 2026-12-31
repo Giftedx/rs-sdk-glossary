@@ -3,7 +3,7 @@ const projectId = crypto.randomUUID()
 
 // Load the prompts now, so that a click can copy at once.
 const load = async n => {
-  const r = await fetch(`/prompt-${n}.txt`)
+  const r = await fetch(`prompt-${n}.txt`)
   if (!r.ok) throw new Error(`prompt ${n}: ${r.status}`)
   return (await r.text()).replace('{ID}', projectId)
 }
@@ -55,7 +55,7 @@ $('#share').addEventListener('submit', async e => {
   answer.textContent = ''
   let ok = false
   try {
-    const r = await fetch('/api/paste', { method: 'POST', body: $('#paste').value })
+    const r = await fetch('api/paste', { method: 'POST', body: $('#paste').value })
     ok = r.ok
     answer.textContent = r.ok || r.status < 500 ? await r.text() : 'It did not send. Try again.'
   } catch {
@@ -66,6 +66,6 @@ $('#share').addEventListener('submit', async e => {
   send.disabled = false
 })
 
-fetch('/api/count').then(r => r.ok ? r.json() : null).then(r => {
+fetch('api/count').then(r => r.ok ? r.json() : null).then(r => {
   if (r) $('#count').textContent = `: ${r.count} terms`
 }).catch(() => {})
