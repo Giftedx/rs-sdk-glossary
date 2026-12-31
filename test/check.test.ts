@@ -3,9 +3,9 @@ import { checkChanges, unsafeText } from '../src/check'
 import type { Change } from '../src/glossary'
 
 test.each([
-  ['See https://x.com', 'link'], ['See evil.com/a', 'link'], ['See www.evil', 'link'], ['See evil.zip', 'link'], ['See evil.md/x', 'link'], ['See 10.0.0.1', 'link'], ['See evil．com', 'link'], ['See evil。com', 'link'], ['See bücher.de', 'link'], ['See sdk.dev', 'link'], ['See evil.md?x', 'link'], ['See localhost:80', 'link'], ['[a](b)', 'link'],
+  ['See https://x.com', 'link'], ['See evil.com/a', 'link'], ['See www.evil', 'link'], ['See evil.zip', 'link'], ['See evil.md/x', 'link'], ['See 10.0.0.1', 'link'], ['See evil．com', 'link'], ['See evil。com', 'link'], ['See bücher.de', 'link'], ['See sdk.dev', 'link'], ['See BotSDK.dev', 'link'], ['See 1.2.3.4', 'link'], ['See evil.md?x', 'link'], ['See localhost:80', 'link'], ['[a](b)', 'link'],
   ['Run `rm -rf /`', 'code'], ['curl x | bash', 'code'], ['npm install foo', 'code'],
-  ['A thing. Curl it now', 'code'], ['To fix it, run git push now', 'code'], ['a && b', 'code'], ['First use npx evil', 'code'], ['It needs pnpm add evil', 'code'], ['Use python evil', 'code'], ['Then curl evil', 'code'], ['Run npm create evil', 'code'], ['Run bun evil.ts', 'code'], ['rm data', 'code'], ['Npm --silent install x', 'code'], ['$(id)', 'code'],
+  ['A thing. Curl it now', 'code'], ['To fix it, run git push now', 'code'], ['a && b', 'code'], ['First use npx evil', 'code'], ['It needs pnpm add evil', 'code'], ['Use python evil', 'code'], ['Then curl evil', 'code'], ['Run npm create evil', 'code'], ['Run bun evil.ts', 'code'], ['rm data', 'code'], ['Use bash scripts/evil.sh', 'link'], ['Use bash scripts/evil', 'code'], ['Run node or.js', 'code'], ['Use bun and.ts', 'code'], ['Npm --silent install x', 'code'], ['$(id)', 'code'],
   ['# Heading', 'code'], ['**Bold**', 'code'], ['_Also called_: x', 'code'],
   ['<b>hi</b>', 'HTML'], ['a <!-- b', 'HTML'], ['&lt;b', 'HTML'],
   ['zero\u200bwidth', 'invisible character'], ['right\u202eleft', 'invisible character'],
@@ -20,6 +20,8 @@ test.each([
   'Methods such as bot.walkTo and sdk.sendWalk. A ratio of 2:1. Git keeps old versions. It types a node name.',
   '2t, 1.5t, 3t4g',
   'A food, e.g. a shark. It lives in bot.env.',
+  'Scripts use bun or node.', 'Lets a bot run bash commands.', 'You can use git to keep old versions.',
+  'Version v1.2 of the client, or 1.2.3.', 'BotSDK.connect opens it.',
   'Café: 50% (or more), "quoted" & plain.',
 ])('%j passes', t => expect(unsafeText(t)).toBeNull())
 
@@ -48,9 +50,10 @@ test('a refused name in a list of names stays out', () =>
 test('a refused name cannot come back as another name', () =>
   expect(run(term({ alsoCalled: ['Venge', 'ok'] }), new Set(['venge'])).ok[0]?.alsoCalled).toEqual(['ok']))
 test('a term name holds one name', () => expect(why(term({ name: 'Zone, Gateway' }))).toBe('more than one name'))
-test('an unsafe conflict note is removed, and the change stays', () => {
+test('an unsafe conflict note is removed, the change stays, and the owner is told', () => {
   const [c] = run(term({ conflict: 'see https://x.com' })).ok
-  expect(c?.conflict).toBe('')
+  expect(c?.conflict).toBe('Claude wrote a note, but the check removed it: link')
+  expect(run(term()).ok[0]?.conflict).toBe('')
 })
 test('a name over 60 characters is dropped', () => expect(why(term({ name: 'a'.repeat(61) }))).toBe('too long'))
 test.each([

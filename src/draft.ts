@@ -55,7 +55,7 @@ A meaning has one or two short sentences and at most 300 characters. Write plain
 
 In "alsoCalled", put only names that a paste uses for the same thing.
 
-When pastes use one word for different things, pick one meaning, explain the choice in "conflict", and add a second change of kind "watch" for the same word.
+When pastes use one word for different things, pick one meaning, explain the choice in "conflict" with the same limits as a meaning, and add a second change of kind "watch" for the same word.
 
 Never state a number for rs-sdk, such as a tick length, and never say that a player word works or does not work there. Nobody has checked it.
 

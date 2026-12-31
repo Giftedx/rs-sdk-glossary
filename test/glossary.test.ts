@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { applyChanges, type Change, nameKey, parseGlossary } from '../src/glossary'
+import { applyChanges, type Change, meaningOf, nameKey, parseGlossary } from '../src/glossary'
 import { fx } from './fixtures/glossary'
 
 const change = (c: Partial<Change>): Change => ({
@@ -98,5 +98,15 @@ test('applied shows what the file really got', () => {
 test('an update that changes nothing is skipped', () => {
   const same = change({ action: 'update', name: 'Fleet', meaning: 'All the bots that one owner runs.' })
   expect(applyChanges(fx, [same]).skipped[0]?.reason).toBe('no change')
+})
+test('a hand edit with spaces or a meaning on the same line is still read', () => {
+  const edited = fx.replace('**Fleet**:\n', '**Fleet**:  \n').replace('**Run**:\n', '**Run**: ').replace('lite runner\n', 'lite runner  \n')
+  const g = parseGlossary(edited)
+  expect(g.count).toBe(5)
+  expect([...g.names.keys()].sort()).toEqual([...parseGlossary(fx).names.keys()].sort())
+  expect(applyChanges(edited, [change({ name: 'Fleet' }), change({ name: 'Run' })]).applied).toEqual([])
+  expect(meaningOf(edited, change({ name: 'Run' }))).toBe('One attempt or test, with its own start, end and logs.')
+  const up = applyChanges(edited, [change({ action: 'update', name: 'Run', meaning: 'New.' })])
+  expect(up.text).toContain('**Run**:\nNew.\n\n## Words players say')
 })
 test('CRLF input gives LF output', () => expect(applyChanges(fx.replaceAll('\n', '\r\n'), []).text).toBe(fx))

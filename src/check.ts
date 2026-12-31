@@ -2,14 +2,16 @@ import { type Change, nameKey } from './glossary'
 
 const NAME_MAX = 60
 // A dotted name is a link unless it is a number, a method of the SDK, a file name, or "e.g.".
-const NOT_LINKS = /(?<![\p{L}\p{N}_.-])(\d+\.\d+[a-z]?|(bot|sdk)\.[a-z]+[A-Z]\w*|e\.g|i\.e|[\w-]*\.(env|md|json|ts|js|rs2|txt|log|toml))(?![\p{L}\p{N}_/:?#-]|\.[\p{L}\p{N}])/gu
+const NOT_LINKS = /(?<![\p{L}\p{N}_.-])(v?\d+\.\d+(\.\d+)?[a-z]?|(bot|sdk|BotSDK|BotActions)\.([a-z]+[A-Z]\w*|connect|disconnect)|e\.g|i\.e|[\w-]*\.(env|md|json|ts|js|rs2|txt|log|toml))(?![\p{L}\p{N}_/:?#-]|\.[\p{L}\p{N}])/gu
 
 const TOOL = 'npm|pnpm|yarn|bun|pip3?|uv|cargo|gem|brew|apt|winget|deno|docker|git|python3?|node|ruby|perl|bash|sh|cmd|powershell|pwsh'
 const VERB = 'i|ci|install|add|x|exec|dlx|run|eval|create|init|start|test|download|pull|clone|push|fetch|apply|checkout|reset|config|remote|commit|submodule'
+// "Use bun or node" and "run bash commands" are sentences. "Run bash x" is a command.
+const PLAIN_WORD = '(?!(or|and|to|for|as|in|on|with|commands?|scripts?|programs?)([\\s,;]|\\.?(\\s|$)))'
 const COMMANDS = [
   /\b(curl|wget|npx|bunx|uvx|iex|sudo|chmod|rm)\s+\S/i,
   new RegExp(`\\b(${TOOL})(\\s+-\\S+)*\\s+(${VERB})\\b`, 'i'),
-  new RegExp(`\\b(run|execute|use|type|call|enter)\\s+(${TOOL})\\s+\\S`, 'i'),
+  new RegExp(`\\b(run|execute|use|type|call|enter)\\s+(${TOOL})\\s+${PLAIN_WORD}\\S`, 'i'),
   new RegExp(`(^|[.!?:;,]\\s+)(${TOOL})\\s+[-/.\\w]*[-/.]\\w`, 'i'),
 ]
 
@@ -52,6 +54,12 @@ function reasonToDrop(c: Change, ctx: { projectOf: Map<number, string>; refused:
 export const countProjects = (c: Change, projectOf: Map<number, string>) =>
   new Set(c.pastes.map(p => projectOf.get(p)).filter(Boolean)).size
 
+/** The owner must learn that Claude saw a conflict, even when the note itself is not safe to show. */
+function safeNote(note: string) {
+  const why = note && unsafeText(note)
+  return why ? `Claude wrote a note, but the check removed it: ${why}` : note
+}
+
 export function checkChanges(changes: Change[], ctx: { projectOf: Map<number, string>; refused: Set<string> }) {
   const ok: Change[] = []
   const dropped: { name: string; reason: string }[] = []
@@ -61,7 +69,7 @@ export function checkChanges(changes: Change[], ctx: { projectOf: Map<number, st
     else ok.push({
       ...c,
       alsoCalled: c.alsoCalled.filter(n => !n.split(',').some(p => ctx.refused.has(nameKey(p)))),
-      conflict: unsafeText(c.conflict) ? '' : c.conflict,
+      conflict: safeNote(c.conflict.trim()),
     })
   }
   return { ok, dropped }

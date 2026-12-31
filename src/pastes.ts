@@ -63,6 +63,8 @@ const MAX_READ = 100
 
 /** Marks a paste that failed alone. The job leaves it out until its project sends a new one. */
 export const MAX_FAILURES = 1000
+/** Marks a paste that failed with only proven pastes beside it. The job now tries it alone. */
+export const TRY_ALONE = 500
 
 /** Every kept paste that Claude can read, the least often sent first, then the oldest. */
 export async function readPastes(db: D1Database): Promise<Paste[]> {

@@ -51,7 +51,7 @@ beforeEach(async () => {
 test('one project term from one ID opens nothing, and the paste waits', async () => {
   await send(1)
   answer = [change({ pastes: [1] })]
-  expect(await run()).toBe('nothing qualifies')
+  expect(await run()).toMatch(/^nothing qualifies/)
   expect(opened).toEqual([])
   expect(await rows()).toMatchObject([{ draft_id: null, sent_count: 1 }])
 })
@@ -112,7 +112,7 @@ test('closed without a merge: the name is never drafted again', async () => {
   nextDay()
   await send(2)
   answer = [player({ name: 'Sara brews', pastes: [1, 2] })]
-  expect(await run()).toBe('nothing qualifies')
+  expect(await run()).toMatch(/^nothing qualifies/)
   expect(ask.mock.calls[1]![2].sort()).toEqual(['brew', 'sara brew'])
 })
 test('a word that the owner removes before the merge stays out', async () => {
@@ -125,7 +125,7 @@ test('a word that the owner removes before the merge stays out', async () => {
   close('merged')
   nextDay()
   await send(3)
-  expect(await run()).toBe('nothing qualifies')
+  expect(await run()).toMatch(/^nothing qualifies/)
   expect(ask.mock.calls[1]![2]).toEqual(['swarm'])
 })
 test('one paste that Claude refuses is found and left out, and the others get through', async () => {
@@ -148,7 +148,7 @@ test('one paste that Claude refuses is found and left out, and the others get th
   expect(left.filter(r => r.failures > 0).map(r => r.project_id)).toEqual([id(7)])
   ask.mockClear()
   await send(8)
-  expect(await run()).toBe('nothing qualifies')
+  expect(await run()).toMatch(/^nothing qualifies/)
   expect(ask.mock.calls[0]![1]).toHaveLength(7)
   await send(7, '**Good**:\nx')
   await run()
@@ -230,10 +230,34 @@ test('a term from two projects still gets a draft while bad pastes come in every
   ask.mockReset().mockImplementation(async (_g, pastes) => ({ changes: answer, sent: pastes, skipped: [] }))
   expect(opened).toHaveLength(1)
 })
+test('a good paste is not blamed for an older one that starts to fail', async () => {
+  await send(1, '**Older**:\nx')
+  await send(2)
+  let broken = false
+  ask.mockImplementation(async (_g: string, pastes: Paste[]) => {
+    if (broken && pastes.some(p => p.body.includes('Older'))) throw new UnreadableError('Claude stopped with refusal', pastes)
+    return { changes: [], sent: pastes, skipped: [] }
+  })
+  await run()
+  broken = true
+  nextDay()
+  await send(3)
+  for (let day = 0; day < 15; day++) {
+    await run().catch(() => {})
+    nextDay()
+  }
+  ask.mockReset().mockImplementation(async (_g, pastes) => ({ changes: answer, sent: pastes, skipped: [] }))
+  expect((await rows()).map(r => r.failures >= 1000)).toEqual([true, false, false])
+})
+test('the result says why nothing opened, without any text from a paste', async () => {
+  await send(1)
+  answer = [change({ section: 'Gone', isRsSdkPart: true, pastes: [1] }), change({ pastes: [1] }), change({ name: 'B', pastes: [1] })]
+  expect(await run()).toBe('nothing qualifies: 1 section not found, 2 needs two projects')
+})
 test('a paste that is too long alone is not tried again', async () => {
   await send(1)
   ask.mockImplementationOnce(async (_g, pastes) => ({ changes: [], sent: [], skipped: pastes }))
-  expect(await run()).toBe('nothing qualifies')
+  expect(await run()).toMatch(/^nothing qualifies/)
   nextDay()
   expect(await run()).toBe('no new paste')
 })

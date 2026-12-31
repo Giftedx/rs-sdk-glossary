@@ -3,10 +3,10 @@ import { type DraftResult, UnreadableError } from './draft'
 import type { GitHub } from './github'
 import { applyChanges, type Change, meaningOf, nameKey } from './glossary'
 import {
-  closeDraft, deleteOld, type Drafted, failDraft, MAX_FAILURES, openDrafts, type Paste, readPastes, refusedNames, saveFailure, saveRun,
+  closeDraft, deleteOld, type Drafted, failDraft, MAX_FAILURES, openDrafts, type Paste, readPastes, refusedNames, saveFailure, saveRun, TRY_ALONE,
 } from './pastes'
 
-export type JobResult = 'draft open' | 'no new paste' | 'nothing qualifies' | 'opened'
+export type JobResult = 'draft open' | 'no new paste' | `nothing qualifies${string}` | 'opened'
 /** A change that is not in the draft. Without a name, the text only shows a count, because the name can be unsafe. */
 export type Note = { name: string; reason: string }
 
@@ -49,7 +49,7 @@ const saidNo = (drafted: Drafted[], glossary: string | null) => [...new Set(draf
   .filter(d => glossary === null || (d.action === 'add' && meaningOf(glossary, d) === null))
   .flatMap(d => d.name.split(',').map(nameKey)))]
 
-/** It was in a good answer before, so it is not the cause of a failure. */
+/** It was in a good answer before, so it is probably not the cause of a failure. */
 const isProven = (p: Paste) => p.sentCount > 0 && p.failures === 0
 
 /**
@@ -64,6 +64,7 @@ function pickPastes(pastes: Paste[], now: number): Paste[] {
   const others = pastes.filter(p => p.failures === 0)
   const othersTurn = Math.floor(now / 86_400_000) % 2 === 0 && others.some(p => p.sentCount === 0)
   if (!suspects.length || othersTurn) return others
+  if (most >= TRY_ALONE) return suspects.slice(0, 1)
   // Pastes from a good answer go along, because a term can need them as its second project.
   return [...suspects.slice(0, Math.ceil(suspects.length / 2 ** most)), ...others.filter(isProven)]
 }
@@ -96,18 +97,23 @@ export async function runJob({ db, gh, ask, now }: {
   const { changes, sent, skipped: tooLong } = await ask(main.text, pickPastes(pastes, now), refused).catch(async e => {
     if (e instanceof UnreadableError) {
       const unproven = e.sent.filter(p => !isProven(p))
-      await saveFailure(db, unproven, unproven.length === 1 ? MAX_FAILURES : 1)
+      if (e.sent.length === 1) await saveFailure(db, e.sent, MAX_FAILURES)
+      else await saveFailure(db, unproven.length ? unproven : e.sent, unproven.length === 1 ? TRY_ALONE : 1)
     }
     throw e
   })
   if (tooLong.length) await saveFailure(db, tooLong, MAX_FAILURES)
+  // It works alone, so one of the proven pastes beside it was the cause. Now those are the suspects.
+  if (sent.length === 1 && sent[0]!.failures >= TRY_ALONE) await saveFailure(db, pastes.filter(isProven))
 
   const projectOf = new Map(sent.map((p, i) => [i + 1, p.projectId]))
   const { ok, dropped } = checkChanges(changes, { projectOf, refused: new Set(refused) })
   const { text, applied, skipped } = applyChanges(main.text, ok)
   if (applied.length === 0) {
     await saveRun(db, sent, now)
-    return 'nothing qualifies'
+    const reasons = Map.groupBy([...skipped, ...dropped], n => n.reason)
+    const why = [...reasons].map(([reason, list]) => `${list.length} ${reason}`).join(', ')
+    return why ? `nothing qualifies: ${why}` : 'nothing qualifies'
   }
 
   const branch = `draft/${new Date(now).toISOString().slice(0, 10)}`

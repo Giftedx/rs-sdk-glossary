@@ -27,8 +27,9 @@ export type Skipped = { change: Change; reason: string }
 
 const PLAYERS = 'Words players say'
 const WATCH = 'Words to watch'
-const TERM = /^\*\*(.+)\*\*:$/
-const ALSO = /^_Also called_: (.+)$/
+// A hand edit can leave spaces at the end, or put the meaning on the same line.
+const TERM = /^\*\*(.+?)\*\*:\s*(.*)$/
+const ALSO = /^_Also called_: (.+?)\s*$/
 
 export function nameKey(name: string): string {
   const key = name.trim().toLowerCase().replace(/\s+/g, ' ')
@@ -185,7 +186,10 @@ export function meaningOf(text: string, c: Pick<Change, 'kind' | 'name'>): strin
   const lines = text.replaceAll('\r\n', '\n').split('\n')
   const b = find(scan(lines).blocks, c)
   if (!b) return null
-  if (b.kind === 'term') return lines.slice(b.start + 1, b.end).filter(l => !ALSO.test(l)).join(' ')
+  if (b.kind === 'term') {
+    const inline = TERM.exec(lines[b.start]!)![2]!
+    return [inline, ...lines.slice(b.start + 1, b.end).filter(l => !ALSO.test(l))].map(l => l.trim()).filter(Boolean).join(' ')
+  }
   const [, meaning = '', last = ''] = cells(lines[b.start]!)
   return b.kind === 'watch' ? `${meaning}. Can also mean: ${last}` : meaning
 }
