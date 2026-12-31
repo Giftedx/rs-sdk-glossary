@@ -8,9 +8,20 @@ export type DraftResult = {
   changes: Change[]
   /** The pastes that fitted. Paste number n is sent[n - 1]. */
   sent: Paste[]
+  /** Pastes that are too long for one request, even alone. */
+  skipped: Paste[]
+}
+
+/** Claude answered, but not with changes. One of the sent pastes can be the cause. */
+export class UnreadableError extends Error {
+  constructor(message: string, readonly sent: Paste[]) {
+    super(message)
+  }
 }
 
 const MAX_INPUT_TOKENS = 30_000
+/** A Worker on the free plan may send 50 requests in one run, and GitHub needs some of them. */
+const MAX_COUNTS = 30
 
 const Answer = z.object({
   changes: z.array(z.object({
@@ -51,7 +62,7 @@ Never state a number for rs-sdk, such as a tick length, and never say that a pla
 Never propose a name from the refused list, also not under another spelling.`
 
 /** Text from a stranger must not be able to close its own tag. */
-const inert = (text: string) => text.replaceAll('<', '&lt;')
+const inert = (text: string) => text.replaceAll('<', '‹')
 const withoutId = (p: Paste) => p.body.replaceAll(new RegExp(p.projectId, 'gi'), '')
 
 function request(glossary: string, pastes: Paste[], refused: string[]) {
@@ -69,21 +80,32 @@ function request(glossary: string, pastes: Paste[], refused: string[]) {
 }
 
 /** An SDK error can quote the answer or the request, and a paste must never reach the log. */
-function safeError(e: unknown): Error {
+function safeError(e: unknown, sent: Paste[]): Error {
   if (e instanceof Anthropic.APIError) return new Error(`Claude API error ${e.status ?? 'without a reply'}`)
-  return new Error("Claude's answer was cut off or not valid")
+  return new UnreadableError("Claude's answer was cut off or not valid", sent)
 }
 
 export async function askClaude(client: Anthropic, glossary: string, pastes: Paste[], refusedNames: string[]): Promise<DraftResult> {
+  const count = async (list: Paste[]) =>
+    (await client.messages.countTokens(request(glossary, list, refusedNames)).catch(e => { throw safeError(e, list) })).input_tokens
+  const skipped: Paste[] = []
+  let left = pastes
   let sent = pastes
-  for (;;) {
-    if (sent.length === 0) throw new Error('glossary too long')
-    const { input_tokens } = await client.messages.countTokens(request(glossary, sent, refusedNames)).catch(e => { throw safeError(e) })
-    if (input_tokens <= MAX_INPUT_TOKENS) break
-    // Drop in proportion, because each count is one request and a Worker may send only 50.
-    sent = sent.slice(0, -Math.max(1, Math.floor(sent.length * (1 - MAX_INPUT_TOKENS / input_tokens))))
+  for (let counts = 1; ; counts++) {
+    if (sent.length === 0 || counts > MAX_COUNTS) return { changes: [], sent: [], skipped }
+    const tokens = await count(sent)
+    if (tokens <= MAX_INPUT_TOKENS) break
+    if (sent.length > 1) {
+      // Drop in proportion, because each count is one request.
+      sent = sent.slice(0, -Math.max(1, Math.floor(sent.length * (1 - MAX_INPUT_TOKENS / tokens))))
+      continue
+    }
+    if (skipped.length === 0 && await count([]) > MAX_INPUT_TOKENS) throw new Error('glossary too long')
+    skipped.push(sent[0]!)
+    left = left.filter(p => p !== sent[0])
+    sent = left
   }
-  const answer = await client.messages.parse({ ...request(glossary, sent, refusedNames), max_tokens: 16_000 }).catch(e => { throw safeError(e) })
-  if (answer.stop_reason !== 'end_turn' || !answer.parsed_output) throw new Error(`Claude stopped with ${answer.stop_reason}`)
-  return { changes: answer.parsed_output.changes, sent }
+  const answer = await client.messages.parse({ ...request(glossary, sent, refusedNames), max_tokens: 16_000 }).catch(e => { throw safeError(e, sent) })
+  if (answer.stop_reason !== 'end_turn' || !answer.parsed_output) throw new UnreadableError(`Claude stopped with ${answer.stop_reason}`, sent)
+  return { changes: answer.parsed_output.changes, sent, skipped }
 }

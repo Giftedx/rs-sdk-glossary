@@ -4,6 +4,7 @@ CREATE TABLE pastes (
   body TEXT NOT NULL,
   created_at INTEGER NOT NULL,
   sent_count INTEGER NOT NULL DEFAULT 0,
+  failures INTEGER NOT NULL DEFAULT 0,
   draft_id INTEGER
 );
 CREATE UNIQUE INDEX one_waiting ON pastes(project_id) WHERE draft_id IS NULL;

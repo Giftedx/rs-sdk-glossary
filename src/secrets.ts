@@ -12,7 +12,7 @@ const SECRETS = [
   /:\/\/[^\s/:@]+:[^\s/@]+@/,
   new RegExp(`${WORD}\\w*["']?\\s*=\\s*["']?[^\\s"'\`]{3,}`, 'i'),
   // "Password: hunter2" is a secret. "Password: the word a bot logs in with." is a definition.
-  new RegExp(`${WORD}["']?\\s*:\\s*(["'][^"']{3,}["']|[^\\s"'\`]{6,}[\\s,]*$)`, 'i'),
+  new RegExp(`${WORD}["'\`*_]{0,3}\\s*:[*_]{0,2}\\s*(["'][^"']{3,}["']|[^\\s"'\`]{6,}[\\s,]*$)`, 'i'),
 ]
 
 // Some patterns take the square of the length, so a long line is read in short pieces that overlap.

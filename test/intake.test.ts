@@ -30,6 +30,24 @@ test.each([
   ['no term', paste(A, 'hello'), 'No terms found.'],
 ])('%s', (_, raw, error) => expect(cleanPaste(raw)).toEqual({ ok: false, error }))
 
+test.each([
+  ['an indented block', '1. Here:\n\n   BLOCK', '   '],
+  ['four backticks', 'Here:\n````markdown\nBLOCK\n````\nIs it a fork?', ''],
+  ['tildes', 'Here:\n~~~\nBLOCK\n~~~\nIs it a fork?', ''],
+  ['an indented fence', '1. Here:\n   ```md\nBLOCK\n   ```\n2. Is it a fork?', ''],
+  ['a fence that never closes', 'Here:\n```\nBLOCK', ''],
+])('%s gives the same clean text', (_, reply, indent) => {
+  const raw = reply.replace('BLOCK', paste().replaceAll('\n', '\n' + indent))
+  const got = cleanPaste(raw)
+  expect(got).toMatchObject({ ok: true, projectId: A })
+  expect(got.ok && got.body).toMatch(/\*\*Fleet\*\*:\nAll the bots\.$/)
+  expect(got.ok && got.body).not.toMatch(/Is it a fork|`|~/)
+})
+test('a paste full of fences is read fast', () => {
+  const start = performance.now()
+  cleanPaste(paste() + '\n```x'.repeat(4000))
+  expect(performance.now() - start).toBeLessThan(40)
+})
 test('a paste is saved', async () => {
   const r = await call(paste())
   expect([r.status, await r.text()]).toEqual([200, 'Saved.'])

@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { findSecret } from '../src/secrets'
 
 test.each([
-  'PASSWORD=hunter2', 'password: "hunter2x"', '"password": "abc123"', 'BOT_PASSWORD = hunter2',
+  'PASSWORD=hunter2', '**Password**: hunter2x', '**Password:** hunter2x', '`token`: abc12345', 'password: "hunter2x"', '"password": "abc123"', 'BOT_PASSWORD = hunter2',
   'sk-ant-api03-' + 'a'.repeat(40), 'ghp_' + 'a'.repeat(36), 'github_pat_' + 'a'.repeat(40), 'AKIA' + 'A'.repeat(16),
   '-----BEGIN RSA PRIVATE KEY-----', 'https://user:pass@host.com', 'API_TOKEN=abc12345', 'The bot uses token: abc12345',
   'https://discord.com/api/webhooks/123456/abcDEF',

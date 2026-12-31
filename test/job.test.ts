@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers'
 import { beforeEach, expect, test, vi } from 'vitest'
-import type { DraftResult } from '../src/draft'
+import { type DraftResult, UnreadableError } from '../src/draft'
 import type { PullState } from '../src/github'
 import type { Change } from '../src/glossary'
 import { runJob } from '../src/job'
@@ -17,12 +17,12 @@ const change = (c: Partial<Change> = {}): Change => ({
 })
 const player = (c: Partial<Change> = {}) => change({ kind: 'player', section: 'Items', name: 'Brew', meaning: 'A healing potion.', pastes: [1], ...c })
 
-let now: number, pulls: Map<string, PullState>, answer: Change[]
+let main: string, now: number, pulls: Map<string, PullState>, answer: Change[]
 let opened: { branch: string; text: string; title: string; body: string }[]
-const ask = vi.fn(async (_g: string, pastes: Paste[], _r: string[]): Promise<DraftResult> => ({ changes: answer, sent: pastes }))
+const ask = vi.fn(async (_g: string, pastes: Paste[], _r: string[]): Promise<DraftResult> => ({ changes: answer, sent: pastes, skipped: [] }))
 const openPull = vi.fn()
 const gh = {
-  readGlossary: async () => ({ text: fx, sha: 'f', commit: 'c' }),
+  readGlossary: async () => ({ text: main, sha: 'f', commit: 'c' }),
   findPull: async (b: string) => pulls.get(b) ?? null,
   anyOpenDraft: async () => [...pulls.values()].some(p => p.state === 'open'),
   openPull,
@@ -36,6 +36,7 @@ const nextDay = (days = 1) => { now += days * DAY }
 beforeEach(async () => {
   await db.batch(['pastes', 'drafts', 'refused', 'daily'].map(t => db.prepare(`DELETE FROM ${t}`)))
   now = START
+  main = fx
   pulls = new Map()
   opened = []
   answer = [change()]
@@ -114,14 +115,75 @@ test('closed without a merge: the name is never drafted again', async () => {
   expect(await run()).toBe('nothing qualifies')
   expect(ask.mock.calls[1]![2].sort()).toEqual(['brew', 'sara brew'])
 })
-test('merged: the name is not refused', async () => {
+test('a word that the owner removes before the merge stays out', async () => {
+  await send(1)
+  await send(2)
+  answer = [change(), change({ name: 'Relay' }), change({ action: 'update', name: 'Fleet', meaning: 'Bots.' })]
+  await run()
+  main = opened[0]!.text.replace(/\*\*Swarm\*\*:\n.*\n\n/, '')
+  expect(main).not.toContain('Swarm')
+  close('merged')
+  nextDay()
+  await send(3)
+  expect(await run()).toBe('nothing qualifies')
+  expect(ask.mock.calls[1]![2]).toEqual(['swarm'])
+})
+test('one paste that Claude refuses is found and left out, and the others get through', async () => {
+  for (let n = 1; n <= 6; n++) await send(n)
+  await send(7, '**Bad**:\nx')
+  const refusing = async (_g: string, pastes: Paste[]) => {
+    if (pastes.some(p => p.body.includes('Bad'))) throw new UnreadableError('Claude stopped with refusal', pastes)
+    return { changes: [], sent: pastes, skipped: [] }
+  }
+  ask.mockImplementation(refusing)
+  let failed = 0, quiet = 0
+  for (let day = 0; day < 40 && quiet < 2; day++) {
+    const r = await run().catch(() => { failed++ })
+    quiet = r === 'no new paste' ? quiet + 1 : 0
+    nextDay()
+  }
+  expect(quiet).toBe(2)
+  expect(failed).toBeLessThan(10)
+  const left = await rows()
+  expect(left.filter(r => r.failures > 0).map(r => r.project_id)).toEqual([id(7)])
+  ask.mockClear()
+  await send(8)
+  expect(await run()).toBe('nothing qualifies')
+  expect(ask.mock.calls[0]![1]).toHaveLength(7)
+  await send(7, '**Good**:\nx')
+  await run()
+  expect(ask.mock.calls[1]![1]).toHaveLength(8)
+  ask.mockReset().mockImplementation(async (_g, pastes) => ({ changes: answer, sent: pastes, skipped: [] }))
+})
+test('a paste that is too long alone is not tried again', async () => {
+  await send(1)
+  ask.mockImplementationOnce(async (_g, pastes) => ({ changes: [], sent: [], skipped: pastes }))
+  expect(await run()).toBe('nothing qualifies')
+  nextDay()
+  expect(await run()).toBe('no new paste')
+})
+test('a failed draft of used pastes is tried again', async () => {
   await send(1)
   answer = [player()]
   await run()
   close('merged')
   nextDay()
   await send(2)
-  answer = [player({ meaning: 'A potion.', pastes: [2] })]
+  openPull.mockRejectedValueOnce(new Error('GitHub 500'))
+  answer = [player({ name: 'Karambwan' })]
+  await expect(run()).rejects.toThrow()
+  nextDay()
+  expect(await run()).toBe('opened')
+})
+test('merged: the name is not refused', async () => {
+  await send(1)
+  answer = [player()]
+  await run()
+  main = opened[0]!.text
+  close('merged')
+  nextDay()
+  await send(2)
+  answer = [player({ action: 'update', meaning: 'A potion.', pastes: [2] })]
   expect(await run()).toBe('opened')
 })
 test('a crash between the draft row and the pull request heals on the next run', async () => {
@@ -150,7 +212,7 @@ test('a paste replaced while Claude reads stays new', async () => {
   ask.mockImplementationOnce(async (_g, pastes) => {
     now += 1000
     await send(1, '**New**:\nText.')
-    return { changes: answer, sent: pastes }
+    return { changes: answer, sent: pastes, skipped: [] }
   })
   expect(await run()).toBe('opened')
   expect((await rows())[0]).toMatchObject({ body: '**New**:\nText.', sent_count: 0, draft_id: null })
@@ -205,10 +267,17 @@ test('the pull request shows old and new meaning, project count, conflicts and t
   await run()
   const { body } = opened[0]!
   for (const part of [
-    'Old: All the bots that one owner runs.', 'New: Bots of one owner.', 'Asked for by 2 projects', 'Asked for by 1 project\n',
+    'project counts are not proven', 'Old: All the bots that one owner runs.', 'New: Bots of one owner.', 'Asked for by 2 projects', 'Asked for by 1 project\n',
     'Conflict: One project means ships.', 'Can also mean: Ships', 'Not checked against the rs-sdk code',
   ]) expect(body).toContain(part)
   expect(body.split('Not checked against the rs-sdk code')).toHaveLength(2)
+})
+test('a changed watch row shows both old meanings', async () => {
+  await send(1)
+  await send(2)
+  answer = [change({ kind: 'watch', section: '', action: 'update', name: 'Bot', meaning: 'The game character', otherMeaning: 'A chess bot' })]
+  await run()
+  expect(opened[0]!.body).toContain('Old: The game character. Can also mean: A Discord bot')
 })
 test('the pull request holds no project ID and no paste text', async () => {
   await send(1)

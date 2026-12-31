@@ -1,8 +1,10 @@
 import { checkChanges, countProjects } from './check'
-import type { DraftResult } from './draft'
+import { type DraftResult, UnreadableError } from './draft'
 import type { GitHub } from './github'
 import { applyChanges, type Change, meaningOf, nameKey } from './glossary'
-import { closeDraft, deleteOld, failDraft, openDrafts, type Paste, readPastes, refusedNames, saveRun } from './pastes'
+import {
+  closeDraft, deleteOld, type Drafted, failDraft, MAX_FAILURES, openDrafts, type Paste, readPastes, refusedNames, saveFailure, saveRun,
+} from './pastes'
 
 export type JobResult = 'draft open' | 'no new paste' | 'nothing qualifies' | 'opened'
 /** A change that is not in the draft. Without a name, the text only shows a count, because the name can be unsafe. */
@@ -35,11 +37,26 @@ export function pullText(applied: Change[], notes: Note[], projects: (c: Change)
   return {
     title: `Glossary: ${plural(applied.length, 'change')}`,
     body: [
-      'Merge to say yes. Edit the file first if you want other words. Close to say no: the job then never drafts these names again.\n',
+      'Merge to say yes. Edit the file first if you want other words. Close to say no: the job then never drafts these names again. The project counts are not proven, because one person can send for many projects.\n',
       ...applied.map(entry),
       ...(left.length ? ['## Not in this draft\n', ...left] : []),
     ].join('\n'),
   }
+}
+
+/** The names that the owner said no to: all of a closed draft, and what the owner took out before a merge. */
+const saidNo = (drafted: Drafted[], glossary: string | null) => [...new Set(drafted
+  .filter(d => glossary === null || (d.action === 'add' && meaningOf(glossary, d) === null))
+  .flatMap(d => d.name.split(',').map(nameKey)))]
+
+/**
+ * After a failure, one of the sent pastes can be the cause. So take only half of the suspects, those with the
+ * fewest failures first. A good answer clears a paste, and the bad one ends up alone. Suspects go in front,
+ * because the pastes at the end can be left out when the request is too long.
+ */
+function pickPastes(pastes: Paste[]): Paste[] {
+  const suspects = pastes.filter(p => p.failures > 0).sort((a, b) => a.failures - b.failures)
+  return [...suspects.slice(0, Math.ceil(suspects.length / 2)), ...pastes.filter(p => p.failures === 0)]
 }
 
 export async function runJob({ db, gh, ask, now }: {
@@ -48,20 +65,30 @@ export async function runJob({ db, gh, ask, now }: {
   ask: (glossary: string, pastes: Paste[], refused: string[]) => Promise<DraftResult>
   now: number
 }): Promise<JobResult> {
+  let retry = false
   for (const draft of await openDrafts(db)) {
     const pull = await gh.findPull(draft.branch)
-    if (!pull) await failDraft(db, draft.id)
-    else if (pull.state !== 'open') await closeDraft(db, draft, pull.state, pull.closedAt ?? now)
+    if (!pull) {
+      await failDraft(db, draft.id)
+      retry = true
+    } else if (pull.state !== 'open') {
+      const glossary = pull.state === 'merged' ? (await gh.readGlossary()).text : null
+      await closeDraft(db, draft.id, pull.state, pull.closedAt ?? now, saidNo(JSON.parse(draft.names), glossary))
+    }
   }
   await deleteOld(db, now)
   if (await gh.anyOpenDraft()) return 'draft open'
 
   const pastes = await readPastes(db)
-  if (!pastes.some(p => p.sentCount === 0)) return 'no new paste'
+  if (!retry && !pastes.some(p => p.sentCount === 0 || p.failures > 0)) return 'no new paste'
 
   const main = await gh.readGlossary()
   const refused = await refusedNames(db)
-  const { changes, sent } = await ask(main.text, pastes, refused)
+  const { changes, sent, skipped: tooLong } = await ask(main.text, pickPastes(pastes), refused).catch(async e => {
+    if (e instanceof UnreadableError) await saveFailure(db, e.sent)
+    throw e
+  })
+  if (tooLong.length) await saveFailure(db, tooLong, MAX_FAILURES)
 
   const projectOf = new Map(sent.map((p, i) => [i + 1, p.projectId]))
   const { ok, dropped } = checkChanges(changes, { projectOf, refused: new Set(refused) })
@@ -73,7 +100,7 @@ export async function runJob({ db, gh, ask, now }: {
 
   const branch = `draft/${new Date(now).toISOString().slice(0, 10)}`
   const numbers = new Set(applied.flatMap(c => c.pastes))
-  const names = [...new Set(applied.flatMap(c => c.name.split(',').map(nameKey)))]
+  const names = applied.map(({ kind, action, name }) => ({ kind, action, name }))
   // Save first. If GitHub then fails, the next run finds no pull request and releases the pastes.
   await saveRun(db, sent, now, { branch, used: sent.filter((_, i) => numbers.has(i + 1)), names })
   const notes = [

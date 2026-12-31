@@ -85,4 +85,18 @@ test('another name that belongs to another entry is left out', () => {
 })
 test('a player word with one known name is skipped', () =>
   expect(applyChanges(fx, [player('Lash, tent')]).skipped[0]?.reason).toBe('already in the glossary'))
+test('other names of a player word go in its first cell', () => {
+  const add = applyChanges(fx, [player('Brew', { alsoCalled: ['sara brew', 'tent'] })])
+  expect(add.text).toContain('| Brew, sara brew | A healing potion. | Not checked |')
+  const up = applyChanges(fx, [player('tent', { action: 'update', meaning: 'M.', alsoCalled: ['lash'] })])
+  expect(up.text).toContain('| Whip, tent, lash | M. | Yes. The spec costs 50%. |')
+})
+test('applied shows what the file really got', () => {
+  const { applied } = applyChanges(fx, [change({ alsoCalled: ['Gateway', 'chunk'] }), player('Brew', { alsoCalled: ['sara brew'] })])
+  expect(applied.map(c => [c.name, c.alsoCalled])).toEqual([['Zone', ['chunk']], ['Brew, sara brew', []]])
+})
+test('an update that changes nothing is skipped', () => {
+  const same = change({ action: 'update', name: 'Fleet', meaning: 'All the bots that one owner runs.' })
+  expect(applyChanges(fx, [same]).skipped[0]?.reason).toBe('no change')
+})
 test('CRLF input gives LF output', () => expect(applyChanges(fx.replaceAll('\n', '\r\n'), []).text).toBe(fx))

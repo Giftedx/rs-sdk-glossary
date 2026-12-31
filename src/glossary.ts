@@ -89,7 +89,7 @@ export function parseGlossary(text: string): Glossary {
 }
 
 /** The entry that a change is about. A watch row may repeat the name of a term. */
-function find(blocks: Block[], c: Change) {
+function find(blocks: Block[], c: Pick<Change, 'kind' | 'name'>) {
   const keys = splitNames(c.name).map(nameKey)
   const same = blocks.filter(b => (b.kind === 'watch') === (c.kind === 'watch') && b.names.some(n => keys.includes(nameKey(n))))
   const main = (b: Block) => keys.includes(nameKey(b.names[0]!))
@@ -124,21 +124,26 @@ function tableEnd(lines: string[], from: number) {
   return i
 }
 
-function apply(lines: string[], c: Change): string[] | string {
+/** The new lines and the change as the file got it, or why there is none. */
+function apply(lines: string[], c: Change): { lines: string[]; change: Change } | string {
   const { blocks, sections } = scan(lines)
   const found = find(blocks, c)
-  const splice = (at: number, remove: number, add: string[]) => [...lines.slice(0, at), ...add, ...lines.slice(at + remove)]
+  const splice = (at: number, remove: number, add: string[], change = c) =>
+    add.length === remove && add.every((l, i) => l === lines[at + i]) ? 'no change'
+      : { lines: [...lines.slice(0, at), ...add, ...lines.slice(at + remove)], change }
 
   if (c.action === 'update') {
     if (!found || found.kind !== c.kind) return 'not in the glossary'
     if (c.kind === 'term') {
       const own = TERM.exec(lines[found.start]!)![1]!
-      return splice(found.start, found.end - found.start,
-        termBlock(own, c.meaning, mergeNames(found.names.slice(1), freeNames(blocks, c, found), own)))
+      const also = mergeNames(found.names.slice(1), freeNames(blocks, c, found), own)
+      return splice(found.start, found.end - found.start, termBlock(own, c.meaning, also), { ...c, name: own, alsoCalled: also })
     }
     const old = cells(lines[found.start]!)
-    const row = c.kind === 'player' ? [old[0], c.meaning, old[2]] : [old[0], c.meaning, c.otherMeaning]
-    return splice(found.start, 1, [`| ${row.join(' | ')} |`])
+    // The first cell of a player word holds all its names.
+    const name = c.kind === 'player' ? [old[0], ...mergeNames(found.names, freeNames(blocks, c, found), old[0]!).slice(found.names.length)].join(', ') : old[0]!
+    const last = c.kind === 'player' ? old[2] : c.otherMeaning
+    return splice(found.start, 1, [`| ${name} | ${c.meaning} | ${last} |`], { ...c, name, alsoCalled: [] })
   }
 
   if (found) return 'already in the glossary'
@@ -148,14 +153,16 @@ function apply(lines: string[], c: Change): string[] | string {
     let end = lines.findIndex((l, i) => i > start && l.startsWith('## '))
     if (end === -1) end = lines.length
     while (lines[end - 1]!.trim() === '') end--
-    return splice(end, 0, ['', ...termBlock(c.name, c.meaning, mergeNames([], freeNames(blocks, c), c.name))])
+    const also = mergeNames([], freeNames(blocks, c), c.name)
+    return splice(end, 0, ['', ...termBlock(c.name, c.meaning, also)], { ...c, alsoCalled: also })
   }
   const h2 = lines.findIndex(l => l.trim() === `## ${c.kind === 'player' ? PLAYERS : WATCH}`)
   const start = c.kind === 'watch' || h2 === -1 ? h2
     : lines.findIndex((l, i) => i > h2 && l.startsWith('### ') && l.slice(4).trim() === c.section)
   const at = start === -1 ? -1 : tableEnd(lines, start)
   if (at === -1) return 'section not found'
-  return splice(at, 0, [`| ${c.name} | ${c.meaning} | ${c.kind === 'player' ? 'Not checked' : c.otherMeaning} |`])
+  const name = c.kind === 'player' ? mergeNames(splitNames(c.name), freeNames(blocks, c), c.name).join(', ') : c.name
+  return splice(at, 0, [`| ${name} | ${c.meaning} | ${c.kind === 'player' ? 'Not checked' : c.otherMeaning} |`], { ...c, name, alsoCalled: [] })
 }
 
 export function applyChanges(text: string, changes: Change[]) {
@@ -166,19 +173,19 @@ export function applyChanges(text: string, changes: Change[]) {
     const result = apply(lines, change)
     if (typeof result === 'string') skipped.push({ change, reason: result })
     else {
-      lines = result
-      applied.push(change)
+      lines = result.lines
+      applied.push(result.change)
     }
   }
   return { text: lines.join('\n'), applied, skipped }
 }
 
-/** The current meaning of an entry, for the pull request text. */
-export function meaningOf(text: string, c: Change): string | null {
+/** The current meaning of an entry, or null when it is not in the glossary. */
+export function meaningOf(text: string, c: Pick<Change, 'kind' | 'name'>): string | null {
   const lines = text.replaceAll('\r\n', '\n').split('\n')
   const b = find(scan(lines).blocks, c)
   if (!b) return null
-  return b.kind === 'term'
-    ? lines.slice(b.start + 1, b.end).filter(l => !ALSO.test(l)).join(' ')
-    : cells(lines[b.start]!)[1] ?? null
+  if (b.kind === 'term') return lines.slice(b.start + 1, b.end).filter(l => !ALSO.test(l)).join(' ')
+  const [, meaning = '', last = ''] = cells(lines[b.start]!)
+  return b.kind === 'watch' ? `${meaning}. Can also mean: ${last}` : meaning
 }
