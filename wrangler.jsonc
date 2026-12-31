@@ -2,5 +2,13 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "rs-sdk-glossary",
   "main": "src/index.ts",
-  "compatibility_date": "2026-12-15"
+  "compatibility_date": "2026-12-15",
+  "assets": { "directory": "./public", "run_worker_first": ["/api/*"] },
+  "d1_databases": [
+    // The real id is filled in at launch.
+    { "binding": "DB", "database_name": "rs-sdk-glossary", "database_id": "00000000-0000-0000-0000-000000000000" }
+  ],
+  "ratelimits": [
+    { "name": "PASTE_LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }
+  ]
 }

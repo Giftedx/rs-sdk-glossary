@@ -1,1 +1,41 @@
-export default { fetch: () => new Response('', { status: 404 }) } satisfies ExportedHandler<Env>
+import { cleanPaste, savePaste } from './pastes'
+import { findSecret } from './secrets'
+
+const MAX_BYTES = 20_480
+const say = (status: number, text: string, headers: HeadersInit = {}) =>
+  new Response(text, { status, headers: { 'content-type': 'text/plain; charset=utf-8', ...headers } })
+
+/** Reads the body, but stops as soon as it is too long. */
+async function readLimited(request: Request): Promise<string | null> {
+  const chunks: Uint8Array[] = []
+  let size = 0
+  for await (const chunk of request.body ?? []) {
+    size += chunk.byteLength
+    if (size > MAX_BYTES) return null
+    chunks.push(chunk)
+  }
+  return new Blob(chunks).text()
+}
+
+async function takePaste(request: Request, env: Env): Promise<Response> {
+  const { success } = await env.PASTE_LIMIT.limit({ key: request.headers.get('cf-connecting-ip') ?? 'unknown' })
+  if (!success) return say(429, 'Too fast. Wait a minute.')
+  const raw = await readLimited(request)
+  if (raw === null) return say(413, 'Too long. The limit is 20 KB.')
+  const secret = findSecret(raw)
+  if (secret) return say(400, `Line ${secret.line} looks like a password or key. Remove it and send again.`)
+  const paste = cleanPaste(raw)
+  if (!paste.ok) return say(400, paste.error)
+  return await savePaste(env.DB, paste, Date.now()) === 'full'
+    ? say(429, 'Full for today. Try again tomorrow.')
+    : say(200, 'Saved.')
+}
+
+export default {
+  async fetch(request, env) {
+    const { pathname } = new URL(request.url)
+    if (pathname === '/api/paste')
+      return request.method === 'POST' ? takePaste(request, env) : say(405, 'Use POST.', { allow: 'POST' })
+    return say(404, 'Not found.')
+  },
+} satisfies ExportedHandler<Env>
