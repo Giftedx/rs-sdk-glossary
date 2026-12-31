@@ -13,6 +13,10 @@ test.each([
   'Code looks for `PASSWORD=` lines.', 'A session token that the gateway gives.', '_Also called_: secret, token',
 ])('%s is not', s => expect(findSecret(s)).toBeNull())
 
+test('a long login token is found anywhere in a line', () => {
+  const token = 'eyJhbGciOiJIUzI1NiJ9.eyJ' + 'a'.repeat(900) + '.' + 'b'.repeat(43)
+  for (const before of [0, 390, 590, 1200]) expect(findSecret('x '.repeat(before / 2) + token)).toEqual({ line: 1 })
+})
 test('a long line is still checked, and fast', () => {
   expect(findSecret('x'.repeat(995) + ' PASSWORD=hunter2 ' + 'x'.repeat(5000))).toEqual({ line: 1 })
   const start = performance.now()

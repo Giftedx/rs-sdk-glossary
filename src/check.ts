@@ -1,22 +1,23 @@
 import { type Change, nameKey } from './glossary'
 
 const NAME_MAX = 60
-// A dotted name is a link unless it is a number, a method of the SDK, or a file name.
-const NOT_LINKS = /(?<![\w.-])(\d+\.\d+|(bot|sdk)\.\w+|[\w-]*\.(env|md|json|ts|js|rs2|txt|log|toml))(?![\w/:-]|\.\w)/gi
+// A dotted name is a link unless it is a number, a method of the SDK, a file name, or "e.g.".
+const NOT_LINKS = /(?<![\p{L}\p{N}_.-])(\d+\.\d+|(bot|sdk)\.[a-z]+[A-Z]\w*|e\.g|i\.e|[\w-]*\.(env|md|json|ts|js|rs2|txt|log|toml))(?![\p{L}\p{N}_/:?#-]|\.[\p{L}\p{N}])/gu
 
+const TOOL = 'npm|pnpm|yarn|bun|pip3?|uv|cargo|gem|brew|apt|winget|deno|docker|git|python3?|node|ruby|perl|bash|sh|cmd|powershell|pwsh'
+const VERB = 'i|ci|install|add|x|exec|dlx|run|eval|create|init|start|test|download|pull|clone|push|fetch|apply|checkout|reset|config|remote|commit|submodule'
 const COMMANDS = [
-  /\b(curl|wget|npx|bunx|uvx|iex|sudo|chmod)\s+\S/i,
-  /\b(npm|pnpm|yarn|bun|pip3?|uv|cargo|gem|brew|apt|winget|deno|docker)\s+(i|install|add|x|exec|dlx|run|eval)\b/i,
-  /\bgit\s+(clone|push|pull|checkout|reset|config|remote|commit)\b/i,
-  /\b(run|execute|use|type|call|enter)\s+(rm|bash|sh|cmd|powershell|pwsh|python3?|node|ruby|perl)\s+\S/i,
-  /(^|[.!?:;,]\s+)(rm|bash|sh|cmd|powershell|pwsh|python3?|node)\s+[-/.\w]*[-/.]/i,
+  /\b(curl|wget|npx|bunx|uvx|iex|sudo|chmod|rm)\s+\S/i,
+  new RegExp(`\\b(${TOOL})(\\s+-\\S+)*\\s+(${VERB})\\b`, 'i'),
+  new RegExp(`\\b(run|execute|use|type|call|enter)\\s+(${TOOL})\\s+\\S`, 'i'),
+  new RegExp(`(^|[.!?:;,]\\s+)(${TOOL})\\s+[-/.\\w]*[-/.]\\w`, 'i'),
 ]
 
 const RULES: [string, RegExp][] = [
   ['line break', /[\r\n\u2028\u2029]/],
   // Format, control, private and unassigned characters, blank letters, and variation selectors.
   ['invisible character', /[\p{Cf}\p{Cc}\p{Co}\p{Cn}\u115f\u1160\u2800\u3164\uffa0\ufe00-\ufe0f\u{e0100}-\u{e01ef}]/u],
-  ['link', /:\/\/|\bwww\.|\]\(|[a-z0-9]\.[a-z0-9]|\blocalhost\b|\w:\d{2,5}\b/i],
+  ['link', /:\/\/|\bwww\.|\]\(|[\p{L}\p{N}]\.[\p{L}\p{N}]|\blocalhost\b|\w:\d{2,5}\b/iu],
   ['HTML', /<[a-z!/?]|&(#|\w+;)/i],
   ['code', /[`|*{}\\]|\$\(|&&|^\s*[#>+-]|also called_/i],
   ['mention', /(^|\W)@\w|#\d/],
@@ -27,7 +28,7 @@ export function unsafeText(text: string, max = 300): string | null {
   if (text.trim() === '') return 'empty'
   if (text.length > max) return 'too long'
   // Full-width letters and dots look the same to a reader, so compare the plain form.
-  const plain = text.normalize('NFKC')
+  const plain = text.normalize('NFKC').replaceAll('。', '.')
   if (RULES.slice(0, 2).some(([, rule]) => rule.test(text))) return RULES.find(([, rule]) => rule.test(text))![0]
   const why = RULES.find(([name, rule]) => rule.test(name === 'link' ? plain.replace(NOT_LINKS, '') : plain))?.[0]
   return why ?? (COMMANDS.some(rule => rule.test(plain)) ? 'code' : null)

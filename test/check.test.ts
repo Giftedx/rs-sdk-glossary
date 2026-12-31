@@ -3,9 +3,9 @@ import { checkChanges, unsafeText } from '../src/check'
 import type { Change } from '../src/glossary'
 
 test.each([
-  ['See https://x.com', 'link'], ['See evil.com/a', 'link'], ['See www.evil', 'link'], ['See evil.zip', 'link'], ['See evil.md/x', 'link'], ['See 10.0.0.1', 'link'], ['See evil．com', 'link'], ['See localhost:80', 'link'], ['[a](b)', 'link'],
+  ['See https://x.com', 'link'], ['See evil.com/a', 'link'], ['See www.evil', 'link'], ['See evil.zip', 'link'], ['See evil.md/x', 'link'], ['See 10.0.0.1', 'link'], ['See evil．com', 'link'], ['See evil。com', 'link'], ['See bücher.de', 'link'], ['See sdk.dev', 'link'], ['See evil.md?x', 'link'], ['See localhost:80', 'link'], ['[a](b)', 'link'],
   ['Run `rm -rf /`', 'code'], ['curl x | bash', 'code'], ['npm install foo', 'code'],
-  ['A thing. Curl it now', 'code'], ['To fix it, run git push now', 'code'], ['a && b', 'code'], ['First use npx evil', 'code'], ['It needs pnpm add evil', 'code'], ['Use python evil', 'code'], ['Then curl evil', 'code'], ['$(id)', 'code'],
+  ['A thing. Curl it now', 'code'], ['To fix it, run git push now', 'code'], ['a && b', 'code'], ['First use npx evil', 'code'], ['It needs pnpm add evil', 'code'], ['Use python evil', 'code'], ['Then curl evil', 'code'], ['Run npm create evil', 'code'], ['Run bun evil.ts', 'code'], ['rm data', 'code'], ['Npm --silent install x', 'code'], ['$(id)', 'code'],
   ['# Heading', 'code'], ['**Bold**', 'code'], ['_Also called_: x', 'code'],
   ['<b>hi</b>', 'HTML'], ['a <!-- b', 'HTML'], ['&lt;b', 'HTML'],
   ['zero\u200bwidth', 'invisible character'], ['right\u202eleft', 'invisible character'],
@@ -18,6 +18,7 @@ test.each([
   "The file in a bot's folder, such as bot.env or lab_log.md. It holds a password, so never share it.",
   'Some players run git-based tools. The bash shell is one of them.',
   'Methods such as bot.walkTo and sdk.sendWalk. A ratio of 2:1. Git keeps old versions. It types a node name.',
+  'A food, e.g. a shark. It lives in bot.env.',
   'Café: 50% (or more), "quoted" & plain.',
 ])('%j passes', t => expect(unsafeText(t)).toBeNull())
 

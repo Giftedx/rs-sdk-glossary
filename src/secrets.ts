@@ -6,7 +6,7 @@ const SECRETS = [
   /\b(gh[pousr]_|github_pat_|glpat-|xox[abprs]-|npm_)[\w-]{10,}/,
   /\b(AKIA|ASIA)[A-Z0-9]{16}\b/,
   /\bAIza[\w-]{30,}/,
-  /\beyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]+/,
+  /\beyJ[\w-]{10,}\.eyJ/,
   /\b[MNO][\w-]{23,}\.[\w-]{6}\.[\w-]{27,}/,
   /discord(app)?\.com\/api\/webhooks\/\d+\//i,
   /:\/\/[^\s/:@]+:[^\s/@]+@/,
