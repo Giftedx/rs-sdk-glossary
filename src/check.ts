@@ -2,7 +2,7 @@ import { type Change, nameKey } from './glossary'
 
 const NAME_MAX = 60
 // A dotted name is a link unless it is a number, a method of the SDK, a file name, or "e.g.".
-const NOT_LINKS = /(?<![\p{L}\p{N}_.-])(\d+\.\d+|(bot|sdk)\.[a-z]+[A-Z]\w*|e\.g|i\.e|[\w-]*\.(env|md|json|ts|js|rs2|txt|log|toml))(?![\p{L}\p{N}_/:?#-]|\.[\p{L}\p{N}])/gu
+const NOT_LINKS = /(?<![\p{L}\p{N}_.-])(\d+\.\d+[a-z]?|(bot|sdk)\.[a-z]+[A-Z]\w*|e\.g|i\.e|[\w-]*\.(env|md|json|ts|js|rs2|txt|log|toml))(?![\p{L}\p{N}_/:?#-]|\.[\p{L}\p{N}])/gu
 
 const TOOL = 'npm|pnpm|yarn|bun|pip3?|uv|cargo|gem|brew|apt|winget|deno|docker|git|python3?|node|ruby|perl|bash|sh|cmd|powershell|pwsh'
 const VERB = 'i|ci|install|add|x|exec|dlx|run|eval|create|init|start|test|download|pull|clone|push|fetch|apply|checkout|reset|config|remote|commit|submodule'

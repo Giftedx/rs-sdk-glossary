@@ -18,6 +18,7 @@ test.each([
   "The file in a bot's folder, such as bot.env or lab_log.md. It holds a password, so never share it.",
   'Some players run git-based tools. The bash shell is one of them.',
   'Methods such as bot.walkTo and sdk.sendWalk. A ratio of 2:1. Git keeps old versions. It types a node name.',
+  '2t, 1.5t, 3t4g',
   'A food, e.g. a shark. It lives in bot.env.',
   'Café: 50% (or more), "quoted" & plain.',
 ])('%j passes', t => expect(unsafeText(t)).toBeNull())

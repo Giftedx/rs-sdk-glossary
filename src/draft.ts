@@ -40,7 +40,7 @@ A paste from a project that does not use rs-sdk does not count.
 
 Prefer no change to a weak one. An empty list is a good answer. Leave out names that only one project made up, and words that any programmer knows. Use only section and group names that exist in the glossary. To change an entry that exists, use action "update" with its current name.
 
-A meaning has one or two short sentences and at most 300 characters. Write plain text with no link, code, command, or Markdown.
+A meaning has one or two short sentences and at most 300 characters. Write plain text with no link, code, command, backtick, or other Markdown.
 
 In "alsoCalled", put only names that a paste uses for the same thing.
 

@@ -1,4 +1,8 @@
+import Anthropic from '@anthropic-ai/sdk'
+import { askClaude } from './draft'
+import { makeGitHub } from './github'
 import { parseGlossary } from './glossary'
+import { runJob } from './job'
 import { cleanPaste, savePaste } from './pastes'
 import { findSecret } from './secrets'
 
@@ -51,5 +55,21 @@ export default {
       return request.method === 'POST' ? takePaste(request, env) : say(405, 'Use POST.', { allow: 'POST' })
     if (pathname === '/api/count') return countTerms()
     return say(404, 'Not found.')
+  },
+
+  async scheduled(_event, env) {
+    const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 0 })
+    try {
+      console.log(await runJob({
+        db: env.DB,
+        gh: makeGitHub(env, Date.now),
+        ask: (glossary, pastes, refused) => askClaude(client, glossary, pastes, refused),
+        now: Date.now(),
+      }))
+    } catch (e) {
+      console.error(e instanceof Error ? e.message : 'unknown error')
+      // Cloudflare then shows the run as failed.
+      throw new Error('The daily job failed')
+    }
   },
 } satisfies ExportedHandler<Env>

@@ -4,6 +4,8 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-15",
   "assets": { "directory": "./public", "run_worker_first": ["/api/*"] },
+  "triggers": { "crons": ["17 6 * * *"] },
+  "secrets": { "required": ["ANTHROPIC_API_KEY", "GH_APP_CLIENT_ID", "GH_INSTALLATION_ID", "GH_PRIVATE_KEY"] },
   "d1_databases": [
     // The real id is filled in at launch.
     { "binding": "DB", "database_name": "rs-sdk-glossary", "database_id": "00000000-0000-0000-0000-000000000000" }
