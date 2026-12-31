@@ -3,9 +3,14 @@
   "name": "rs-sdk-glossary",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-15",
+  // This Worker answers one folder of the domain. Another project answers the rest.
+  "routes": [
+    { "pattern": "ha.ggis.xyz/rs-sdk-glossary", "zone_name": "ggis.xyz" },
+    { "pattern": "ha.ggis.xyz/rs-sdk-glossary/*", "zone_name": "ggis.xyz" }
+  ],
   "workers_dev": true,
   "preview_urls": false,
-  "assets": { "directory": "./public", "run_worker_first": ["/api/*"] },
+  "assets": { "directory": "./public", "run_worker_first": ["/rs-sdk-glossary/api/*"] },
   "triggers": { "crons": ["17 6 * * *"] },
   "secrets": { "required": ["ANTHROPIC_API_KEY", "GH_APP_CLIENT_ID", "GH_INSTALLATION_ID", "GH_PRIVATE_KEY"] },
   "d1_databases": [

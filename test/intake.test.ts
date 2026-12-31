@@ -8,7 +8,7 @@ const B = '22222222-2222-4222-8222-222222222222'
 const paste = (id = A, body = '**Fleet**:\nAll the bots.') => `<!-- glossary-project: ${id} -->\n\n${body}`
 let allowed = true
 const testEnv = { ...env, PASTE_LIMIT: { limit: async () => ({ success: allowed }) } } as Env
-const call = (body: string | null, method = 'POST', path = '/api/paste') =>
+const call = (body: string | null, method = 'POST', path = '/rs-sdk-glossary/api/paste') =>
   worker.fetch!(new Request('https://x.test' + path, { method, body }) as never, testEnv)
 const rows = async () => (await env.DB.prepare('SELECT * FROM pastes ORDER BY id').all()).results
 
@@ -96,5 +96,5 @@ test('a visitor who sends too fast must wait', async () => {
 })
 test('other methods and paths', async () => {
   expect((await call(null, 'GET')).status).toBe(405)
-  expect((await call(null, 'GET', '/api/nope')).status).toBe(404)
+  expect((await call(null, 'GET', '/rs-sdk-glossary/api/nope')).status).toBe(404)
 })

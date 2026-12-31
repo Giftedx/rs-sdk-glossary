@@ -51,9 +51,9 @@ async function countTerms(): Promise<Response> {
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url)
-    if (pathname === '/api/paste')
+    if (pathname === '/rs-sdk-glossary/api/paste')
       return request.method === 'POST' ? takePaste(request, env) : say(405, 'Use POST.', { allow: 'POST' })
-    if (pathname === '/api/count') return countTerms()
+    if (pathname === '/rs-sdk-glossary/api/count') return countTerms()
     return say(404, 'Not found.')
   },
 
