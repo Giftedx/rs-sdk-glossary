@@ -77,4 +77,12 @@ test('a missing section is skipped, not a crash', () => {
 })
 test('an update of an unknown name is skipped', () =>
   expect(applyChanges(fx, [change({ action: 'update' })]).skipped[0]?.reason).toBe('not in the glossary'))
+test('another name that belongs to another entry is left out', () => {
+  const add = applyChanges(fx, [change({ alsoCalled: ['Gateway', 'tents, chunk', 'zones'] })])
+  expect(add.text).toContain('A block of tiles.\n_Also called_: chunk\n')
+  const up = applyChanges(fx, [change({ action: 'update', name: 'Run', meaning: 'M.', alsoCalled: ['fleet', 'try'] })])
+  expect(up.text).toContain('**Run**:\nM.\n_Also called_: try\n')
+})
+test('a player word with one known name is skipped', () =>
+  expect(applyChanges(fx, [player('Lash, tent')]).skipped[0]?.reason).toBe('already in the glossary'))
 test('CRLF input gives LF output', () => expect(applyChanges(fx.replaceAll('\n', '\r\n'), []).text).toBe(fx))

@@ -90,9 +90,16 @@ export function parseGlossary(text: string): Glossary {
 
 /** The entry that a change is about. A watch row may repeat the name of a term. */
 function find(blocks: Block[], c: Change) {
-  const key = nameKey(c.name)
-  const same = blocks.filter(b => (b.kind === 'watch') === (c.kind === 'watch') && b.names.some(n => nameKey(n) === key))
-  return same.find(b => b.kind === c.kind) ?? same[0]
+  const keys = splitNames(c.name).map(nameKey)
+  const same = blocks.filter(b => (b.kind === 'watch') === (c.kind === 'watch') && b.names.some(n => keys.includes(nameKey(n))))
+  const main = (b: Block) => keys.includes(nameKey(b.names[0]!))
+  return same.find(b => b.kind === c.kind && main(b)) ?? same.find(b => b.kind === c.kind) ?? same[0]
+}
+
+/** The other names of a change, without the ones that another entry already has. */
+function freeNames(blocks: Block[], c: Change, self?: Block) {
+  const taken = new Set(blocks.filter(b => b !== self && b.kind !== 'watch').flatMap(b => b.names.map(nameKey)))
+  return c.alsoCalled.flatMap(splitNames).filter(n => !taken.has(nameKey(n)))
 }
 
 function termBlock(name: string, meaning: string, also: string[]) {
@@ -127,7 +134,7 @@ function apply(lines: string[], c: Change): string[] | string {
     if (c.kind === 'term') {
       const own = TERM.exec(lines[found.start]!)![1]!
       return splice(found.start, found.end - found.start,
-        termBlock(own, c.meaning, mergeNames(found.names.slice(1), c.alsoCalled, own)))
+        termBlock(own, c.meaning, mergeNames(found.names.slice(1), freeNames(blocks, c, found), own)))
     }
     const old = cells(lines[found.start]!)
     const row = c.kind === 'player' ? [old[0], c.meaning, old[2]] : [old[0], c.meaning, c.otherMeaning]
@@ -141,7 +148,7 @@ function apply(lines: string[], c: Change): string[] | string {
     let end = lines.findIndex((l, i) => i > start && l.startsWith('## '))
     if (end === -1) end = lines.length
     while (lines[end - 1]!.trim() === '') end--
-    return splice(end, 0, ['', ...termBlock(c.name, c.meaning, mergeNames([], c.alsoCalled, c.name))])
+    return splice(end, 0, ['', ...termBlock(c.name, c.meaning, mergeNames([], freeNames(blocks, c), c.name))])
   }
   const h2 = lines.findIndex(l => l.trim() === `## ${c.kind === 'player' ? PLAYERS : WATCH}`)
   const start = c.kind === 'watch' || h2 === -1 ? h2

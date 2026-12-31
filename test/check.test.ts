@@ -42,6 +42,9 @@ test('a paste number that was not sent does not count', () => {
 test('a refused name stays out', () => expect(why(term({ name: 'Zones' }), new Set(['zone']))).toBe('owner said no'))
 test('a refused name in a list of names stays out', () =>
   expect(why(term({ kind: 'player', name: 'Venge, veng' }), new Set(['veng']))).toBe('owner said no'))
+test('a refused name cannot come back as another name', () =>
+  expect(run(term({ alsoCalled: ['Venge', 'ok'] }), new Set(['venge'])).ok[0]?.alsoCalled).toEqual(['ok']))
+test('a term name holds one name', () => expect(why(term({ name: 'Zone, Gateway' }))).toBe('more than one name'))
 test('an unsafe conflict note is removed, and the change stays', () => {
   const [c] = run(term({ conflict: 'see https://x.com' })).ok
   expect(c?.conflict).toBe('')

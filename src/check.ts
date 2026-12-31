@@ -28,6 +28,7 @@ function reasonToDrop(c: Change, ctx: { projectOf: Map<number, string>; refused:
   const why = unsafeText(c.meaning) ?? (c.kind === 'watch' ? unsafeText(c.otherMeaning) : null)
   if (why) return why
   if (c.name.split(',').some(n => ctx.refused.has(nameKey(n)))) return 'owner said no'
+  if (c.kind === 'term' && c.name.includes(',')) return 'more than one name'
   const projects = countProjects(c, ctx.projectOf)
   if (projects === 0) return 'no paste needs it'
   const oneIsEnough = c.kind === 'player' || (c.kind === 'term' && c.isRsSdkPart)
@@ -43,7 +44,11 @@ export function checkChanges(changes: Change[], ctx: { projectOf: Map<number, st
   for (const c of changes) {
     const reason = reasonToDrop(c, ctx)
     if (reason) dropped.push({ name: c.name, reason })
-    else ok.push(c.conflict && unsafeText(c.conflict) ? { ...c, conflict: '' } : c)
+    else ok.push({
+      ...c,
+      alsoCalled: c.alsoCalled.filter(n => !n.split(',').some(p => ctx.refused.has(nameKey(p)))),
+      conflict: unsafeText(c.conflict) ? '' : c.conflict,
+    })
   }
   return { ok, dropped }
 }
