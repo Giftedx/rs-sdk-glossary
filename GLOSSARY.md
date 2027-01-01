@@ -267,6 +267,8 @@ A dash means that the word has no rule to check.
 | Reroll | Swap a Slayer task for an easy one from the master Turael. | Yes |
 | Trip | One visit to a monster, from bank to bank. | - |
 | Crash | Take over a spot that someone else already uses. | - |
+| Cannon | The dwarf multicannon, a machine that a player sets up on the ground to shoot nearby monsters. | Not checked |
+| GWD, GW | God Wars Dungeon, a dungeon where the armies of several gods fight and each army has a boss. | Not checked |
 
 ### Fighting players
 
@@ -316,6 +318,8 @@ A dash means that the word has no rule to check.
 | Tick eating | Eat after a hit is rolled but before it lands, to survive it. | Yes. A hit from a player cannot do more than the HP you had when it was rolled. A monster hit can, so the food must cover it. |
 | Combo eating | Eat two foods in one tick, such as a shark and a karambwan. | Yes. Eat the karambwan last. If you eat it first, it locks you and the other food fails. |
 | Eat delay | The wait after food. | Yes. After most food you can eat again after 3 ticks. It also adds 3 ticks to your attack timer. Potions and karambwans use neither timer, but they lock you. The server ignores your item, attack and move clicks until 3 ticks after a potion, or 4 after a karambwan. |
+| Augury | A high-level prayer from Old School RuneScape that boosts Magic and defence against magic. | Not checked |
+| Rigour | A high-level prayer from Old School RuneScape that boosts Ranged and Defence. | Not checked |
 
 ### Items
 
